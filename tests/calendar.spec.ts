@@ -14,7 +14,11 @@ test("private calendar shows provider events and disappears in Work Mode", async
       date.setHours(12, 0, 0, 0);
       const start = date.toISOString();
       date.setHours(13);
-      return route.fulfill({json: {connected:true,updatedAt:new Date().toISOString(),events:[{title:"Fixture family appointment",calendar:"Family",start,end:date.toISOString(),allDay:false}]}});
+      const end = date.toISOString();
+      date.setDate(date.getDate()+1);
+      const tomorrowStart = date.toISOString();
+      date.setHours(14);
+      return route.fulfill({json: {connected:true,updatedAt:new Date().toISOString(),events:[{title:"Fixture family appointment",calendar:"Family",start,end,allDay:false},{title:"Tomorrow fixture",calendar:"Family",start:tomorrowStart,end:date.toISOString(),allDay:false}]}});
     }
     return route.fulfill({ json: {settings:liveDefaults,threads:[],memories:[],usage:{text:0,voice:0,estimated_micros:0,input_tokens:0,output_tokens:0}} });
   });
@@ -23,6 +27,8 @@ test("private calendar shows provider events and disappears in Work Mode", async
   await page.locator(".module-grid").getByRole("button", {name:/Calendar 1 event today/}).click();
   await expect(page.getByRole("dialog")).toContainText("Fixture family appointment");
   await expect(page.getByRole("dialog")).not.toContainText("Design review");
+  await expect(page.getByRole("dialog")).not.toContainText("Tomorrow fixture");
+  await expect(page.getByRole("list",{name:"Today\'s events"})).toBeVisible();
   await page.getByRole("button", {name:"Close dialog"}).click();
   await page.getByRole("button", {name:"Switch to Work Mode"}).click();
   await expect(page.getByRole("heading", {name:"Work Mode"})).toBeVisible();
