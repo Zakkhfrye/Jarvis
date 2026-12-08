@@ -455,7 +455,7 @@ export function CommandCenter() {
         </div>
 
         <section className="modules-section">
-          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Weather live · calendar requires connection</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
+          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Weather and connected calendars live</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
           <div className="module-grid">
             {data.settings.modules.map((id) => {
               const item = modules.find((entry) => entry.id === id);
@@ -512,9 +512,18 @@ export function CommandCenter() {
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
-          <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "calendar" ? "Private calendar agenda · next seven days" : panel === "briefing" ? "Live weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
-          <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "calendar" ? calendar.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
-          {panel === "calendar" && <button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button>}
+          {panel === "calendar" ? <>
+            <div className="calendar-day-heading"><div><p>{calendar.dateLabel}</p><strong>{calendar.summary}</strong></div><button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button></div>
+            {calendar.status === "ready" ? <>
+              {calendar.rows.length ? <ul className="calendar-day-list" aria-label="Today's events">{calendar.rows.map((event, index) => <li key={event.calendar + event.start + index} className={event.finished ? "calendar-event finished" : "calendar-event"}>
+                <span className="calendar-event-time">{event.time}</span><div className="calendar-event-body"><strong>{event.title}</strong><small>{event.calendar}</small></div>
+              </li>)}</ul> : <p>No events today in connected calendars.</p>}
+              <details className="calendar-source-details"><summary>{calendar.incomplete ? "Some calendars not connected" : "Calendar connections"}</summary>{calendar.sources.map(source => <p key={source.label}>{source.label} · {source.status}</p>)}{calendar.updatedAt && <p>Last synced · {new Date(calendar.updatedAt).toLocaleString()}</p>}</details>
+            </> : <p role="status">{calendar.lines[1]}</p>}
+          </> : <>
+            <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "briefing" ? "Live weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
+            <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+          </>}
           {panel === "weather" && <>{weatherLocationControls}<button className="secondary-button" onClick={weather.retry}>Refresh weather</button></>}
           {panel === "briefing" && !brief.length && <p>Choose briefing sections in Settings.</p>}
           {panel === "briefing" && !access.live && <button className="secondary-button" onClick={() => { setPanel(null); send("Give me a briefing"); }}><Check size={15} /> Send to conversation</button>}
