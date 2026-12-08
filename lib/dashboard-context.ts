@@ -6,7 +6,7 @@ export function dashboardSelection(prompt:string): DashboardTopic[] {
   const p=prompt.toLowerCase();
   if(/\b(briefing|daily brief|plan my day|day look like|today look like)\b/.test(p))return [...dashboardTopics];
   const topics: DashboardTopic[]=[];
-  if(/\b(calendar|schedule|agenda|appointments?|meetings?|events?|free time|busy|what.*(?:today|tomorrow)|next (?:call|meeting|event))\b/.test(p))topics.push("calendar");
+  if(/\b(calendar|schedule|agenda|appointments?|meetings?|events?|free time|busy|what(?:.s| is) (?:on|coming up on) (?:my )?(?:day|agenda)|what (?:do i have|have i got) (?:today|tomorrow)|what(?:.s| is) (?:on|coming up) today|next (?:call|meeting|event))\b/.test(p))topics.push("calendar");
   if(/\b(weather|forecast|temperature|rain|snow|wind|sunny|cold|hot|outside|umbrella|degrees)\b/.test(p))topics.push("weather");
   if(/\b(news|headlines?|current events|what.s happening|railroad news|politics|sports news)\b/.test(p))topics.push("news");
   if(/\b(tasks?|to.do|reminders?|priorities|checklist|outstanding)\b/.test(p))topics.push("tasks");
