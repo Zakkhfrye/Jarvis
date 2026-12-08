@@ -9,6 +9,10 @@ const feeds = [
   { source: "NPR", category: "Top stories", url: "https://feeds.npr.org/1001/rss.xml", hosts: ["npr.org"] },
   { source: "BBC News", category: "Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
   { source: "BBC News", category: "Technology", url: "https://feeds.bbci.co.uk/news/technology/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
+  { source: "Railway Age", category: "Railroads", url: "https://www.railwayage.com/feed/", hosts: ["railwayage.com"] },
+  { source: "NPR", category: "U.S. Politics", url: "https://feeds.npr.org/1014/rss.xml", hosts: ["npr.org"] },
+  { source: "Seattle Times", category: "Washington", url: "https://www.seattletimes.com/seattle-news/feed/", hosts: ["seattletimes.com"] },
+  { source: "ESPN", category: "Sports", url: "https://www.espn.com/espn/rss/news", hosts: ["espn.com"] },
 ] as const;
 type Article = { title: string; url: string; publishedAt: string; source: string; category: string };
 async function readFeed(feed: typeof feeds[number]): Promise<Article[]> {
@@ -38,7 +42,7 @@ async function readFeed(feed: typeof feeds[number]): Promise<Article[]> {
     const date = Date.parse(field("pubDate"));
     let url: URL;
     try { url = new URL(field("link")); } catch { continue; }
-    if (!title || !Number.isFinite(date) || date > now + 300_000 || date < now - 72*3600_000 || url.protocol !== "https:" || url.username || url.password || !feed.hosts.some(host => url.hostname === host || url.hostname.endsWith("." + host))) continue;
+    if (!title || !Number.isFinite(date) || date > now + 300_000 || date < now - (feed.category === "Railroads" ? 168 : 72)*3600_000 || url.protocol !== "https:" || url.username || url.password || !feed.hosts.some(host => url.hostname === host || url.hostname.endsWith("." + host))) continue;
     articles.push({ title, url:url.href, publishedAt:new Date(date).toISOString(), source:feed.source, category:feed.category });
   }
   return articles.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,6);
@@ -48,7 +52,7 @@ export async function GET() {
   const sources = results.map((result,index)=>({source:feeds[index].source,category:feeds[index].category,status:result.status==="fulfilled"?"ready":"unavailable"}));
   const seen = new Set<string>();
   const articles = results.flatMap(result=>result.status==="fulfilled"?result.value:[]).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).filter(article=>{
-    const key=article.url.split(/[?#]/)[0];
+    const key=article.category + "|" + article.url.split(/[?#]/)[0];
     if(seen.has(key))return false;
     seen.add(key);return true;
   });
