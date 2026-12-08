@@ -343,6 +343,10 @@ export function CommandCenter() {
   const openTasks = data.tasks.filter((task) => !task.done).length;
   const pageTitle = pages.find((item) => item.id === page)?.label ?? "Command Center";
   const brief = briefing(data.settings.briefing, data.tasks, weather.lines);
+  const weatherLocationControls = <div className="field-row" role="group" aria-label="Weather location">
+    <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "home"} onClick={() => weather.chooseLocation("home")}>Kent, WA</button>
+    <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "gps"} onClick={() => weather.chooseLocation("gps")}>Use my location</button>
+  </div>;
   const firstResponse = latestAssistant.id === welcome.id;
 
   const commandForm = <form className="command-form" onSubmit={(event) => { event.preventDefault(); send(input, false, file); }}>
@@ -480,6 +484,11 @@ export function CommandCenter() {
           {page === "tasks" && <TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} />}
           {page === "memory" && (access.live ? <LiveWorkspace view="memory" {...liveProps} /> : <MemoryPanel memories={data.memories} onChange={(memories) => setData((current) => ({ ...current, memories }))} />)}
           {page === "settings" && <><section className="panel-body connection-settings"><h3>Connection status</h3><LiveAccessPanel access={access} /></section>
+          <section className="panel-body connection-settings"><h3>Weather location</h3>
+            <p>Choose Kent or use your device location while Personal Mode is open. Location permission is required; only approximate coordinates are sent to the weather service.</p>
+            {weatherLocationControls}
+            {weather.locationNotice && <p role="status">{weather.locationNotice}</p>}
+          </section>
           <AppearanceSettings reduced={data.settings.performance} />
           {access.live && <><LiveWorkspace view="settings" {...liveProps} /><h3 className="panel-body local-settings-heading">Local demo and dashboard settings</h3></>}
           <SettingsPanel settings={data.settings} onChange={(settings) => setData((current) => ({ ...current, settings }))} voices={voices} onExport={() => downloadJson("jarvis-local-data.json", data)} onReset={resetData} /></>}
@@ -495,9 +504,9 @@ export function CommandCenter() {
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
-          <p>{panel === "weather" ? "Live forecast · Open-Meteo · Kent, WA" : panel === "briefing" ? "Live weather and sample data for unconnected sections." : "Sample data · no provider connected"}</p>
+          <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "briefing" ? "Live weather and sample data for unconnected sections." : "Sample data · no provider connected"}</p>
           <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
-          {panel === "weather" && <button className="secondary-button" onClick={weather.retry}>Refresh weather</button>}
+          {panel === "weather" && <>{weatherLocationControls}<button className="secondary-button" onClick={weather.retry}>Refresh weather</button></>}
           {panel === "briefing" && !brief.length && <p>Choose briefing sections in Settings.</p>}
           {panel === "briefing" && !access.live && <button className="secondary-button" onClick={() => { setPanel(null); send("Give me a briefing"); }}><Check size={15} /> Send to conversation</button>}
         </>}
