@@ -1,6 +1,10 @@
 # Work Mode
 
-Work Mode uses the same visual system as Personal Mode, including the animated orb, dashboard layout, navigation, full-screen command center, and shared appearance preferences. The Work dashboard is distinct from Personal Mode: it does not mount the personal live AI workspace, expose personal memory, or send work messages to OpenAI.
+Work Mode uses the same visual system as Personal Mode, including the animated orb, dashboard layout, navigation, full-screen command center, and independent appearance preferences. The Work dashboard is distinct from Personal Mode: it does not mount the personal live AI workspace, expose personal memory, or send work messages to OpenAI.
+
+## Choose a color theme for each mode
+
+Personal Mode keeps its existing appearance settings, including any existing cloud synchronization. Work Mode starts with Arc Reactor Blue and stores its own appearance locally on each device. Open Settings → Appearance and Theme in the active mode, select a preset or customize the colors and orb, and switch modes to restore the other workspace's appearance immediately. Reloading or closing the app preserves each selection on that browser. Reset appearance resets the active workspace only. Work appearance does not currently synchronize across devices.
 
 ## Microsoft Copilot connection (not connected)
 
