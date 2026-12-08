@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { briefing, defaults, demoAnswer, initialTasks, modules, parseCommand, stateLabels, welcome, type Memory, type Message, type ModuleId, type OrbState, type Settings, type Task } from "../lib/demo";
 import { Orb } from "./orb";
+import { useAppearance } from "./appearance-provider";
+import { AppearanceSettings } from "./appearance-settings";
 import { LiveAccessPanel, useLiveAccess } from "./live-access";
 import { LiveWorkspace } from "./live-workspace";
 import { useWorkspaceMode } from "./use-workspace-mode";
@@ -79,6 +81,12 @@ function deviceGreeting() {
 
 export function CommandCenter() {
   const access = useLiveAccess();
+  const { value: appearance, setConnected } = useAppearance();
+  const appearanceOnline = access.authenticated && access.online;
+  useEffect(() => {
+    setConnected(appearanceOnline);
+    return () => setConnected(false);
+  }, [appearanceOnline, setConnected]);
   const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
   const [liveThread, setLiveThread] = useState<string | null>(null);
   const [data, setData] = useState<Saved>(fresh);
@@ -345,7 +353,7 @@ export function CommandCenter() {
   const heroHeader = <div className="hero-header"><span><span className="hero-dot" /> JARVIS INTERFACE</span><button className="icon-button fullscreen" onClick={() => setFocus(!focus)} aria-label={focus ? "Exit command center mode" : "Enter full-screen command center mode"}>{focus ? <Minimize size={17} /> : <Maximize size={17} />}</button></div>;
   const orbStage = (orbState: OrbState) => <div className="orb-stage">
     <span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" />
-    <Wave /><Orb state={orbState} reduced={data.settings.performance} /><Wave right />
+    <Wave /><Orb state={orbState} reduced={data.settings.performance} appearance={appearance} /><Wave right />
   </div>;
 
   return <div className={`app-shell ${focus ? "focus-mode" : ""} ${data.settings.performance ? "performance" : ""}`}>
@@ -466,6 +474,7 @@ export function CommandCenter() {
           {page === "tasks" && <TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} />}
           {page === "memory" && (access.live ? <LiveWorkspace view="memory" {...liveProps} /> : <MemoryPanel memories={data.memories} onChange={(memories) => setData((current) => ({ ...current, memories }))} />)}
           {page === "settings" && <><section className="panel-body connection-settings"><h3>Connection status</h3><LiveAccessPanel access={access} /></section>
+          <AppearanceSettings reduced={data.settings.performance} />
           {access.live && <><LiveWorkspace view="settings" {...liveProps} /><h3 className="panel-body local-settings-heading">Local demo and dashboard settings</h3></>}
           <SettingsPanel settings={data.settings} onChange={(settings) => setData((current) => ({ ...current, settings }))} voices={voices} onExport={() => downloadJson("jarvis-local-data.json", data)} onReset={resetData} /></>}
         </section>

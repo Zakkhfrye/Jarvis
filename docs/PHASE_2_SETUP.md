@@ -61,3 +61,7 @@ To synchronize the active workspace across signed-in devices, apply the [Work Mo
 ## Enable password recovery
 
 Add the exact recovery callback to the Supabase redirect allowlist. See the [mobile password recovery guide](PASSWORD_RECOVERY.md) for the default email link and optional email code.
+
+## Optional appearance synchronization
+
+Follow the [Appearance and Theme guide](APPEARANCE.md#synchronize-appearance-across-devices) to enable account sync for presets and customizations.

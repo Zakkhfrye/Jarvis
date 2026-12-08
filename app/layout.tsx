@@ -3,6 +3,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
+import { AppearanceProvider } from "../components/appearance-provider";
 
 export const metadata: Metadata = {
   title: "JARVIS | Command Center",
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0b0b0d" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><AppearanceProvider>{children}</AppearanceProvider></body></html>;
 }

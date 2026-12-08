@@ -31,9 +31,13 @@
 - Recovery uses the existing Supabase Auth user, owner allowlist, and same-origin checks. The default email link requires the browser-bound verifier. The optional email code supports separate browsers.
 - The [mobile guide](docs/PASSWORD_RECOVERY.md) covers the Supabase redirect allowlist and optional email template. Production inbox delivery and the owner's password should be verified by the account owner.
 
+## Appearance and Theme
+
+Added six presets, custom colors, a live orb preview, and controls for glow, speed, particles, transparency, font size, and interface sounds. The palette applies to the dashboard, account pages, controls, and menus. It saves in the current browser immediately. The [appearance migration](docs/APPEARANCE.md#synchronize-appearance-across-devices) enables preference sync for the signed-in owner.
+
 ## Verification
 
-The password recovery production build, TypeScript check, 12 unit and database tests, and 18 Playwright tests passed. Recovery coverage includes the real server handlers against a test Supabase Auth service, PKCE, one-time code expiry and reuse, wrong-owner rejection, and sign-in with the new password. The browser checks covered layout, local history isolation, mode-only synchronization, and explicit on-device dictation. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
+The appearance production build, TypeScript check, 15 unit and database tests, and 23 Playwright tests passed. Appearance checks cover all six presets, contrast, live updates, local persistence, mobile layouts, sound controls, and two-browser synchronization against test services. Physical-device sound and cloud preference sync await owner verification after the migration. Recovery coverage includes the real server handlers against a test Supabase Auth service, PKCE, one-time code expiry and reuse, wrong-owner rejection, and sign-in with the new password. The browser checks covered layout, local history isolation, mode-only synchronization, and explicit on-device dictation. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
 
 ## Current limits
 
@@ -44,4 +48,4 @@ The password recovery production build, TypeScript check, 12 unit and database t
 
 ## Next task
 
-Apply the migration, authorize Zakk’s account, and add the seven production variables to the existing Vercel project. Verify text, Realtime voice and synchronization on both devices before starting Phase 3.
+Apply the appearance migration in Supabase and verify preference sync on iPhone and iPad. Complete the live-device checks for text, Realtime voice, and recovery email before starting Phase 3.

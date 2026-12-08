@@ -1,5 +1,5 @@
 // The root route is a public demo shell. Do not add authenticated routes or API responses to this cache.
-const cacheName = "jarvis-shell-v3";
+const cacheName = "jarvis-shell-v4";
 const staticAsset = (path) => path.startsWith("/_next/static/") || path.startsWith("/icons/") || path === "/manifest.webmanifest";
 
 self.addEventListener("install", (event) => {

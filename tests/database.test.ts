@@ -53,7 +53,7 @@ test("database migration restricts access, cascades deletes and reserves usage",
   }
 });
 
-test("the mode migration stores only a valid account preference and preserves other settings", async () => {
+test("workspace and appearance migrations preserve existing settings and enforce owner access", async () => {
   const db = new PGlite();
   try {
     await db.exec(`
@@ -67,7 +67,7 @@ test("the mode migration stores only a valid account preference and preserves ot
       grant usage on schema auth to authenticated;
       insert into auth.users values ('${owner}'), ('${unauthorized}');
     `);
-    for (const name of ["202612080001_jarvis_live.sql", "202612080002_workspace_mode.sql"]) {
+    for (const name of ["202612080001_jarvis_live.sql", "202612080002_workspace_mode.sql", "202612080003_appearance.sql"]) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), "utf8"));
     }
     await db.query("insert into public.jarvis_owner(user_id) values ($1)", [owner]);
@@ -75,11 +75,13 @@ test("the mode migration stores only a valid account preference and preserves ot
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [owner]);
     await db.exec("insert into public.jarvis_settings(daily_text) values (25)");
     await db.exec("insert into public.jarvis_settings(workspace_mode) values ('work') on conflict(user_id) do update set workspace_mode = excluded.workspace_mode");
-    const value = await db.query("select workspace_mode, daily_text from public.jarvis_settings");
-    assert.deepEqual(value.rows, [{ workspace_mode: "work", daily_text: 25 }]);
+    await db.query("insert into public.jarvis_settings(appearance) values ($1::jsonb) on conflict(user_id) do update set appearance = excluded.appearance", [JSON.stringify({ primary: "#68caff" })]);
+    const value = await db.query("select workspace_mode, daily_text, appearance from public.jarvis_settings");
+    assert.deepEqual(value.rows, [{ workspace_mode: "work", daily_text: 25, appearance: { primary: "#68caff" } }]);
+    await assert.rejects(db.exec("update public.jarvis_settings set appearance = 'true'::jsonb"), /check constraint/);
     await assert.rejects(db.exec("update public.jarvis_settings set workspace_mode = 'invalid'"), /check constraint/);
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [unauthorized]);
-    assert.equal((await db.query("select workspace_mode from public.jarvis_settings")).rows.length, 0);
+    assert.equal((await db.query("select workspace_mode, appearance from public.jarvis_settings")).rows.length, 0);
     await assert.rejects(db.exec("insert into public.jarvis_settings(workspace_mode) values ('personal')"), /row-level security/);
   } finally { await db.close(); }
 });

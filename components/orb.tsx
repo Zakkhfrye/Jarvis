@@ -2,13 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import type { OrbState } from "../lib/demo";
+import { blend, rgb, type Appearance } from "../lib/appearance";
 
 const tau = Math.PI * 2;
-const pointCount = 1900;
-const palette: Record<OrbState, [number, number, number]> = {
-  standby: [244, 160, 49], listening: [255, 193, 82], processing: [255, 151, 54],
-  speaking: [255, 201, 105], executing: [255, 173, 55], error: [242, 97, 87], completed: [155, 213, 143],
-};
+const pointCount = 2850;
+
+function tone(state: OrbState, color: string) {
+  if (state === "error") return blend(color, "#f26157", 0.8);
+  if (state === "completed") return blend(color, "#9bd58f", 0.8);
+  if (state === "listening" || state === "speaking") return blend(color, "#ffffff", 0.15);
+  return color;
+}
 
 function noise(index: number) {
   const value = Math.sin(index * 127.1 + 19.3) * 43758.5453;
@@ -26,7 +30,8 @@ const particles = Array.from({ length: pointCount }, (_, index) => {
   };
 });
 
-export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
+export function Orb({ state, reduced, appearance }: { state: OrbState; reduced: boolean; appearance: Appearance }) {
+  const { orb, glow, speed, density } = appearance;
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -39,13 +44,17 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
     let width = 0;
     let height = 0;
     const start = performance.now();
-    const [red, green, blue] = palette[state];
+    const [red, green, blue] = rgb(tone(state, orb));
+    const highlight = rgb(blend(tone(state, orb), "#ffffff", 0.64)).join(",");
+    const glowStrength = glow / 100;
+    const externalCount = Math.round((reduced ? 48 : 120) * density / 100);
+    const internalCount = Math.round((reduced ? 1050 : 1900) * density / 100);
+    const canAnimate = () => !reduced && !motion.matches && speed > 0;
     const color = (alpha: number) => `rgba(${red},${green},${blue},${alpha})`;
 
     function draw(milliseconds: number) {
       if (!ctx || !width || !height) return;
-      const animate = !reduced && !motion.matches;
-      const t = animate ? (milliseconds - start) / 1000 : 0;
+      const t = canAnimate() ? (milliseconds - start) * speed / 100_000 : 0;
       const active = state !== "standby";
       const beat = state === "speaking" ? 5.2 : 2.1;
       const pulse = 1 + Math.sin(t * beat) * (active ? 0.037 : 0.012);
@@ -58,9 +67,9 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
       ctx.translate(cx, cy);
 
       const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, scale * 1.27);
-      haze.addColorStop(0, color(0.31));
-      haze.addColorStop(0.42, color(0.16));
-      haze.addColorStop(0.7, color(0.04));
+      haze.addColorStop(0, color(0.31 * glowStrength));
+      haze.addColorStop(0.42, color(0.16 * glowStrength));
+      haze.addColorStop(0.7, color(0.04 * glowStrength));
       haze.addColorStop(1, color(0));
       ctx.fillStyle = haze;
       ctx.fillRect(-scale * 1.3, -scale * 1.3, scale * 2.6, scale * 2.6);
@@ -102,7 +111,7 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
       }
       ctx.restore();
 
-      for (let index = 0; index < (reduced ? 48 : 120); index++) {
+      for (let index = 0; index < externalCount; index++) {
         const angle = noise(index + 7) * tau + t * (index % 2 ? 0.035 : -0.023);
         const dist = scale * (0.72 + noise(index + 500) * 0.49);
         ctx.fillStyle = color(0.09 + noise(index + 900) * 0.59);
@@ -126,9 +135,8 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
       const tilt = -0.46;
       const cosTilt = Math.cos(tilt);
       const sinTilt = Math.sin(tilt);
-      const renderCount = reduced ? 1050 : pointCount;
-      for (let index = 0; index < renderCount; index++) {
-        const point = particles[Math.floor(index * pointCount / renderCount)];
+      for (let index = 0; index < internalCount; index++) {
+        const point = particles[Math.floor(index * pointCount / internalCount)];
         const x = point.x * yawCos - point.z * yawSin;
         const depth = point.z * yawCos + point.x * yawSin;
         const y = point.y * cosTilt - depth * sinTilt;
@@ -137,7 +145,7 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
         const filament = Math.abs(Math.sin(Math.atan2(point.z, point.x) * 11 + point.y * 12));
         const alpha = (z + 1) * 0.23 + point.light * 0.28 + (filament > 0.89 ? 0.17 : 0);
         const dot = (0.58 + point.light * (z > 0 ? 1.06 : 0.54)) * Math.max(0.75, scale / 140);
-        ctx.fillStyle = point.light > 0.92 && z > 0 ? `rgba(255,228,172,${alpha})` : color(alpha);
+        ctx.fillStyle = point.light > 0.92 && z > 0 ? `rgba(${highlight},${alpha})` : color(alpha);
         ctx.fillRect(x * radius * wave, y * radius * wave, dot, dot);
       }
 
@@ -153,9 +161,9 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
         const angle = orbit * 2.08 + t * (0.49 + orbit * 0.08);
         const x = Math.cos(angle) * scale * (0.78 + orbit * 0.049);
         const y = Math.sin(angle) * scale * (0.23 + orbit * 0.071);
-        ctx.shadowBlur = 11;
+        ctx.shadowBlur = 11 * glowStrength;
         ctx.shadowColor = color(0.95);
-        ctx.fillStyle = "#ffe1a1";
+        ctx.fillStyle = `rgb(${highlight})`;
         ctx.beginPath();
         ctx.arc(x, y, 1.9, 0, tau);
         ctx.fill();
@@ -167,7 +175,7 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
     function tick(milliseconds: number) {
       if (document.hidden) return;
       draw(milliseconds);
-      if (!reduced && !motion.matches) frame = requestAnimationFrame(tick);
+      if (canAnimate()) frame = requestAnimationFrame(tick);
     }
 
     function restart() {
@@ -194,7 +202,7 @@ export function Orb({ state, reduced }: { state: OrbState; reduced: boolean }) {
       document.removeEventListener("visibilitychange", restart);
       cancelAnimationFrame(frame);
     };
-  }, [state, reduced]);
+  }, [state, reduced, orb, glow, speed, density]);
 
   return <canvas ref={ref} className="orb-canvas" aria-hidden="true" />;
 }
