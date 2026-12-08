@@ -48,7 +48,13 @@ export function useNews(enabled:boolean) {
     document.addEventListener("visibilitychange",visible);
     return()=>{controller.abort();clearInterval(timer);window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);};
   },[enabled,revision]);
-  const articles=(feed?.articles??[]).filter(a=>categories.includes(a.category)&&Date.parse(a.publishedAt)>=Date.now()-(a.category==="Railroads"?168:72)*3600000);
+  const seen=new Set<string>();
+  const articles=(feed?.articles??[]).filter(a=>{
+    if(!categories.includes(a.category)||Date.parse(a.publishedAt)<Date.now()-(a.category==="Railroads"?168:72)*3600000)return false;
+    const key=a.url.split(/[?#]/)[0];
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
   const partial=feed?.sources.some(s=>categories.includes(s.category)&&s.status!=="ready")??false;
   const summary=!categories.length?"Choose news categories":articles.length?(status==="unavailable"?"Last available headlines":articles.length+" recent headlines"):status==="loading"?"Loading headlines…":status==="unavailable"?"News unavailable":"No recent headlines";
   const detail=articles.length?articles[0].title:"Publisher news feeds";
