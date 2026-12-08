@@ -14,7 +14,7 @@ export const modules = [
   { id: "weather", title: "Weather", summary: "Live weather", detail: "Current conditions and forecast", lines: ["Open the weather dashboard for current conditions."] },
   { id: "calendar", title: "Calendar", summary: "Connect Apple Calendar", detail: "Private calendar integration", lines: ["Connect your private calendar to view your schedule."] },
   { id: "tasks", title: "Tasks", summary: "2 open tasks", detail: "View your priorities", lines: [] },
-  { id: "news", title: "News", summary: "Morning headlines", detail: "Technology · World", lines: ["Technology · Battery makers explore new recycling methods", "World · Cities expand protected bike networks"] },
+  { id: "news", title: "News", summary: "Loading headlines…", detail: "Publisher news feeds", lines: ["Open the News module for current headlines."] },
   { id: "email", title: "Email", summary: "2 priority emails", detail: "Personal inbox", lines: ["Alex · Updated agenda for the design review", "Sam · Availability for the weekend"] },
   { id: "reminders", title: "Reminders", summary: "1 reminder today", detail: "Evening check-in", lines: ["6:30 PM · Review tomorrow’s priorities"] },
   { id: "finances", title: "Finances", summary: "Monthly snapshot", detail: "Balances, budgets and goals", lines: ["Account balances · $4,250 checking, $8,500 savings", "Spending · $380 groceries, $125 transport", "Monthly budget · $1,980 of $2,500 used", "Upcoming bill · Internet, $65 on the 15th", "Net worth · $11,550", "Debt · $1,200 remaining", "Savings goal · Emergency fund, $8,500 of $10,000", "Subscriptions · $27 per month"] },
@@ -71,10 +71,11 @@ export function taskSummary(tasks: Task[]) {
   return open.length ? `Open tasks: ${open.map((task) => task.title).join("; ")}.` : "Your task list is clear.";
 }
 
-export function briefing(selected: ModuleId[], tasks: Task[], weatherLines?: string[], calendarLines?: string[]) {
+export function briefing(selected: ModuleId[], tasks: Task[], weatherLines?: string[], calendarLines?: string[], newsLines?: string[]) {
   return selected.map((id) => {
     if (id === "tasks") return taskSummary(tasks);
     if (id === "calendar" && calendarLines) return "Calendar: " + calendarLines.join("; ") + ".";
+    if (id === "news" && newsLines) return "News: " + newsLines.join("; ") + ".";
     if (id === "weather" && weatherLines) return "Weather: " + weatherLines.join("; ") + ".";
     const module = modules.find((item) => item.id === id);
     return module ? `${module.title}: ${module.lines.join("; ")}.` : "";
