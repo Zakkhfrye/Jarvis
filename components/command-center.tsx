@@ -17,6 +17,7 @@ import { useWorkspaceMode } from "./use-workspace-mode";
 import { WorkMode } from "./work-mode";
 import { useWeather } from "./use-weather";
 import { useCalendar } from "./use-calendar";
+import { useNews } from "./use-news";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -92,6 +93,7 @@ export function CommandCenter() {
   const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
   const weather = useWeather(workspaceMode.mode === "personal");
   const calendar = useCalendar(access.live && workspaceMode.mode === "personal");
+  const news = useNews(workspaceMode.mode === "personal");
   useLayoutEffect(() => {
     setWorkspace(workspaceMode.mode);
     return () => setWorkspace("personal");
@@ -344,7 +346,7 @@ export function CommandCenter() {
   const currentModule = modules.find((module) => module.id === panel);
   const openTasks = data.tasks.filter((task) => !task.done).length;
   const pageTitle = pages.find((item) => item.id === page)?.label ?? "Command Center";
-  const brief = briefing(data.settings.briefing, data.tasks, weather.lines, calendar.lines);
+  const brief = briefing(data.settings.briefing, data.tasks, weather.lines, calendar.lines, news.lines);
   const weatherLocationControls = <div className="field-row" role="group" aria-label="Weather location">
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "home"} onClick={() => weather.chooseLocation("home")}>Kent, WA</button>
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "gps"} onClick={() => weather.chooseLocation("gps")}>Use my location</button>
@@ -433,13 +435,13 @@ export function CommandCenter() {
           <div className="right-rail">
             <section className="panel briefing-card">
               <div className="rail-header"><span className="gold-icon"><Sparkles size={19} /></span><button className="icon-button rail-arrow" onClick={() => setPanel("briefing")} aria-label="Open daily briefing"><ArrowUpRight size={19} /></button></div>
-              <h2>Daily Briefing</h2><p>{"Live weather and connected calendar · remaining unconnected sections are samples"}</p>
+              <h2>Daily Briefing</h2><p>{"Live news, weather and connected calendar · remaining unconnected sections are samples"}</p>
               <div className="briefing-list">
                 {data.settings.briefing.slice(0, 3).map((id) => {
                   const item = modules.find((module) => module.id === id);
                   if (!item) return null;
                   const Icon = moduleIcons[id];
-                  const summary = id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary;
+                  const summary = id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "news" ? news.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary;
                   return <button key={id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}><span className="brief-icon"><Icon size={16} /></span><span>{item.title}</span><strong>{summary}</strong></button>;
                 })}
                 {!brief.length && <p className="empty">Choose briefing sections in Settings.</p>}
@@ -455,7 +457,7 @@ export function CommandCenter() {
         </div>
 
         <section className="modules-section">
-          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Weather and connected calendars live</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
+          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">News, weather and connected calendars live</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
           <div className="module-grid">
             {data.settings.modules.map((id) => {
               const item = modules.find((entry) => entry.id === id);
@@ -463,7 +465,7 @@ export function CommandCenter() {
               const Icon = moduleIcons[id];
               return <button className="panel module-card" key={item.id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}>
                 <span className="module-top"><span className="gold-icon"><Icon size={18} /></span><ArrowUpRight size={16} /></span>
-                <span className="module-title">{item.title}</span><strong>{id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary}</strong><small>{id === "weather" ? weather.detail : id === "calendar" ? calendar.detail : item.detail}</small>
+                <span className="module-title">{item.title}</span><strong>{id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "news" ? news.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary}</strong><small>{id === "weather" ? weather.detail : id === "calendar" ? calendar.detail : id === "news" ? news.detail : item.detail}</small>
               </button>;
             })}
           </div>
@@ -512,7 +514,12 @@ export function CommandCenter() {
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
-          {panel === "calendar" ? <>
+          {panel === "news" ? <>
+            <div className="calendar-day-heading"><div><p>Latest published headlines</p><strong>{news.summary}</strong></div><button className="secondary-button" onClick={news.retry}>Refresh news</button></div>
+            {news.status === "unavailable" && <p role="status">Refresh failed. Any visible headlines are from the last successful check.</p>}
+            {news.articles.length ? <ul className="calendar-day-list" aria-label="Recent news headlines">{news.articles.map(article=><li key={article.url} className="calendar-event"><span className="calendar-event-time">{new Date(article.publishedAt).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span><div className="calendar-event-body"><a href={article.url} target="_blank" rel="noopener noreferrer"><strong>{article.title}</strong></a><small>{article.source} · {article.category}</small></div></li>)}</ul> : <p role="status">{news.summary}</p>}
+            <details className="calendar-source-details"><summary>{news.partial ? "Some feeds unavailable" : "Publisher feeds and refresh status"}</summary>{news.sources.map(source=><p key={source.source+source.category}>{source.source} · {source.category} · {source.status}</p>)}{news.checkedAt && <p>Last checked · {new Date(news.checkedAt).toLocaleString()}</p>}<p><a href="https://www.bbc.com/news" target="_blank" rel="noopener noreferrer">BBC News</a> · <a href="https://www.npr.org/" target="_blank" rel="noopener noreferrer">NPR</a></p><p>Headlines link to the original publishers. No AI-generated stories. Only articles published in the last 72 hours are shown.</p></details>
+          </> : panel === "calendar" ? <>
             <div className="calendar-day-heading"><div><p>{calendar.dateLabel}</p><strong>{calendar.summary}</strong></div><button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button></div>
             {calendar.status === "ready" ? <>
               {calendar.rows.length ? <ul className="calendar-day-list" aria-label="Today's events">{calendar.rows.map((event, index) => <li key={event.calendar + event.start + index} className={event.finished ? "calendar-event finished" : "calendar-event"}>
@@ -521,7 +528,7 @@ export function CommandCenter() {
               <details className="calendar-source-details"><summary>{calendar.incomplete ? "Some calendars not connected" : "Calendar connections"}</summary>{calendar.sources.map(source => <p key={source.label}>{source.label} · {source.status}</p>)}{calendar.updatedAt && <p>Last synced · {new Date(calendar.updatedAt).toLocaleString()}</p>}</details>
             </> : <p role="status">{calendar.lines[1]}</p>}
           </> : <>
-            <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "briefing" ? "Live weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
+            <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "briefing" ? "Live news, weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
             <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
           </>}
           {panel === "weather" && <>{weatherLocationControls}<button className="secondary-button" onClick={weather.retry}>Refresh weather</button></>}
