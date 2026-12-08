@@ -21,7 +21,6 @@ export function useLiveAccess() {
     } catch (error) {
       if (signal?.aborted) return;
       setProblem(error instanceof Error ? error.message : "Live connection unavailable.");
-      setEnabled(false);
     } finally {
       if (!signal?.aborted) setLoaded(true);
     }
@@ -30,7 +29,7 @@ export function useLiveAccess() {
   useEffect(() => {
     const abort = new AbortController();
     const onOnline = () => { setOnline(true); void refresh(abort.signal); };
-    const onOffline = () => { setOnline(false); setEnabled(false); setProblem("Offline · using the local demo."); };
+    const onOffline = () => { setOnline(false); setProblem("Offline · using the local demo until the connection returns."); };
     if (navigator.onLine) onOnline();
     else onOffline();
     window.addEventListener("online", onOnline);
@@ -57,10 +56,12 @@ export function useLiveAccess() {
 
   function handleFailure(error: unknown) {
     if (!(error instanceof LiveError)) return;
-    if ([0, 401, 403, 503].includes(error.status)) {
-      if (error.status === 401 || error.status === 403) setSession((current) => ({ ...current, authenticated: false }));
+    if (error.status === 401 || error.status === 403) {
       setProblem(error.message);
-      setEnabled(false);
+      // Confirm the session before changing the workspace: a route-specific failure is not a sign-out.
+      void refresh();
+    } else if (error.status === 0 || error.status === 503) {
+      setProblem(error.message);
     }
   }
 
