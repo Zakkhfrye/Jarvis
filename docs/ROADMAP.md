@@ -6,11 +6,9 @@ The app runs independently with local browser storage and a deterministic comman
 
 ## Phase 2 · Secure account, live AI and memory
 
-- Establish a personal Supabase project with cookie-based sessions, per-user row-level security and tests that try to read and mutate data across two accounts. Add passkey or biometric-backed login only after verifying a supported auth flow on Safari and an iOS Home Screen installation.
-- Introduce a repository interface for tasks, preferences, conversations and memories. Use server timestamps and row versions for conflicts. Make demo-to-live import explicit. Keep browser storage for demo, and invalidate old public shell caches before adding any authenticated rendering. Never cache authenticated pages or API responses in the service worker.
-- Add authenticated server endpoints for the OpenAI Responses API, supported web search and document and image analysis. Enforce attachment type and size and process uploads only with Zakk’s consent. Camera input will use the iOS picker or supported capture controls.
-- Add Realtime WebRTC via short-lived credentials minted on an authenticated server. Keep long-lived API keys server-side. Validate voice selection, permissions, interruption and background behavior on real devices.
-- Record usage in a per-user ledger and enforce rate and spend limits before permitting model calls. Reserve budget atomically and reconcile actual usage. Plan sufficiently short Realtime sessions to cap spend. Add security audit events, account deletion and data export. Keep audit entries free of secrets and private prompt content by default.
+Implemented the single-owner password flow, row-level security, live Responses and Realtime WebRTC, user-managed synchronized memory, conversation history and usage limits. The [mobile setup guide](PHASE_2_SETUP.md) covers provider authorization and device verification.
+
+Passkey or biometric-backed authentication, account deletion and full account data export remain future enhancements. Account-level billing comes from the provider. JARVIS enforces its own request, voice credential and estimated budget limits.
 
 ## Phase 3 · Personal services and briefings
 

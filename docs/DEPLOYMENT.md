@@ -23,3 +23,7 @@ A private GitHub repository controls source access. The production URL can be ac
 - Finance and smart-home providers may have separate authorization, product availability, and pricing. Phase 1 sends them no requests.
 
 Review current terms and prices on [GitHub](https://github.com/pricing), [Vercel](https://vercel.com/docs/plans/hobby), [Supabase](https://supabase.com/pricing) and the [OpenAI API platform](https://openai.com/api/pricing/).
+
+## Enable Phase 2
+
+Use the existing Vercel project and domain. Follow the [mobile Phase 2 setup](PHASE_2_SETUP.md) to provision Supabase, authorize one account and set the production environment variables.

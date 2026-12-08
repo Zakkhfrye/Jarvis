@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { briefing, defaults, demoAnswer, initialTasks, modules, parseCommand, stateLabels, welcome, type Memory, type Message, type ModuleId, type OrbState, type Settings, type Task } from "../lib/demo";
 import { Orb } from "./orb";
+import { LiveAccessPanel, useLiveAccess } from "./live-access";
+import { LiveWorkspace } from "./live-workspace";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -20,7 +22,7 @@ const pages = [
   { id: "settings", label: "Settings", icon: Settings2 },
 ] as const;
 type Page = typeof pages[number]["id"];
-type Panel = ModuleId | "briefing" | "about";
+type Panel = ModuleId | "briefing" | "about" | "live";
 type Saved = { settings: Settings; tasks: Task[]; messages: Message[]; memories: Memory[] };
 const fresh = (): Saved => ({ settings: defaults, tasks: initialTasks, messages: [welcome], memories: [] });
 
@@ -74,6 +76,8 @@ function deviceGreeting() {
 }
 
 export function CommandCenter() {
+  const access = useLiveAccess();
+  const [liveThread, setLiveThread] = useState<string | null>(null);
   const [data, setData] = useState<Saved>(fresh);
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<Page>("dashboard");
@@ -135,6 +139,21 @@ export function CommandCenter() {
     try { localStorage.setItem(storageKey, JSON.stringify(data)); }
     catch { setStorageNotice("This browser couldn’t save your changes. You can export them in Settings."); }
   }, [data, ready]);
+
+  useEffect(() => {
+    if (!access.live) return;
+    const recognition = microphone.current;
+    microphone.current = null;
+    recognition?.abort();
+    window.speechSynthesis?.cancel();
+    clearTimeout(commandTimer.current);
+    clearTimeout(standbyTimer.current);
+    commandTimer.current = undefined;
+    setState("standby");
+    setInput("");
+    setFile("");
+    setNotice("");
+  }, [access.live]);
 
   useEffect(() => {
     if (panel && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -307,6 +326,13 @@ export function CommandCenter() {
     </div>
   </form>;
 
+  const liveProps = { thread: liveThread, onThread: setLiveThread, onFailure: access.handleFailure };
+  const heroHeader = <div className="hero-header"><span><span className="hero-dot" /> JARVIS INTERFACE</span><button className="icon-button fullscreen" onClick={() => setFocus(!focus)} aria-label={focus ? "Exit command center mode" : "Enter full-screen command center mode"}>{focus ? <Minimize size={17} /> : <Maximize size={17} />}</button></div>;
+  const orbStage = (orbState: OrbState) => <div className="orb-stage">
+    <span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" />
+    <Wave /><Orb state={orbState} reduced={data.settings.performance} /><Wave right />
+  </div>;
+
   return <div className={`app-shell ${focus ? "focus-mode" : ""} ${data.settings.performance ? "performance" : ""}`}>
     <aside className="sidebar">
       <button className="brand" onClick={() => navigate("dashboard")} aria-label="JARVIS home"><span className="brand-mark"><Mark /></span><span><strong>J.A.R.V.I.S.</strong><small>PERSONAL AI ASSISTANT</small></span></button>
@@ -318,7 +344,7 @@ export function CommandCenter() {
       </nav>
       <div className="sidebar-bottom">
         <button className="nav-link help" aria-label="About demo mode" onClick={() => setPanel("about")}><CircleHelp size={17} /><span>About demo mode</span></button>
-        <div className="system-card"><div><span className="green-dot" /> System online</div><span>LOCAL SESSION</span><Activity className="system-icon" size={18} /></div>
+        <div className="system-card"><div><span className="green-dot" /> System online</div><span>{access.live ? "PRIVATE SESSION" : "LOCAL SESSION"}</span><Activity className="system-icon" size={18} /></div>
       </div>
     </aside>
 
@@ -326,7 +352,7 @@ export function CommandCenter() {
       <header className="topbar">
         <div className="breadcrumb"><span className="mobile-mark"><Mark size={23} /></span><span className="workspace-crumb">Workspace</span><span className="slash">/</span><strong>{pageTitle}</strong></div>
         <div className="top-actions">
-          <button className="demo-badge" onClick={() => setPanel("about")}><span /> DEMO MODE</button>
+          <button className={`demo-badge ${access.live ? "live-badge" : ""}`} onClick={() => setPanel(access.configured ? "live" : "about")}><span /> {access.live ? "LIVE MODE" : "DEMO MODE"}</button>
           <button className="icon-button notifications" onClick={() => setPanel("notifications")} aria-label="Notifications"><Bell size={17} /></button>
           <span className="top-divider" />
           <button className="profile" onClick={() => navigate("settings")} aria-label="Zakk’s settings"><span>Z</span><strong>Zakk</strong><ChevronDown size={13} /></button>
@@ -334,6 +360,7 @@ export function CommandCenter() {
       </header>
 
       {storageNotice && <p className="storage-notice" role="status">{storageNotice}</p>}
+      {access.problem && !access.live && <p className="storage-notice" role="status">{access.problem}</p>}
 
       {page === "dashboard" && <div className="workspace">
         <section className="welcome-row">
@@ -342,12 +369,10 @@ export function CommandCenter() {
         </section>
 
         <div className="dashboard-layout">
+          {access.live ? <LiveWorkspace view="dashboard" {...liveProps} renderHeader={heroHeader} renderStage={orbStage} /> :
           <section className="hero panel" data-state={state} aria-label="JARVIS interaction">
-            <div className="hero-header"><span><span className="hero-dot" /> JARVIS INTERFACE</span><button className="icon-button fullscreen" onClick={() => setFocus(!focus)} aria-label={focus ? "Exit command center mode" : "Enter full-screen command center mode"}>{focus ? <Minimize size={17} /> : <Maximize size={17} />}</button></div>
-            <div className="orb-stage">
-              <span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" />
-              <Wave /><Orb state={state} reduced={data.settings.performance} /><Wave right />
-            </div>
+            {heroHeader}
+            {orbStage(state)}
             <div className="hero-body">
               <div className="state-label" role="status"><span />{stateLabels[state]}</div>
               <p className="hero-message">{firstResponse ? "How can I assist you, Zakk?" : latestAssistant.text}</p>
@@ -364,12 +389,12 @@ export function CommandCenter() {
                 <span className="voice-hint">{muted ? "Microphone muted" : state === "listening" ? "Tap to finish" : state === "speaking" ? "Tap to interrupt" : "Tap to speak"}</span>
               </div> : <div className="hero-composer">{commandForm}<button className="icon-button" aria-label="Switch to voice controls" onClick={() => setMode("voice")}><Mic size={18} /></button></div>}
             </div>
-          </section>
+          </section>}
 
           <div className="right-rail">
             <section className="panel briefing-card">
               <div className="rail-header"><span className="gold-icon"><Sparkles size={19} /></span><button className="icon-button rail-arrow" onClick={() => setPanel("briefing")} aria-label="Open daily briefing"><ArrowUpRight size={19} /></button></div>
-              <h2>Daily Briefing</h2><p>Your day at a glance.</p>
+              <h2>Daily Briefing</h2><p>{access.live ? "Sample dashboard data" : "Your day at a glance."}</p>
               <div className="briefing-list">
                 {data.settings.briefing.slice(0, 3).map((id) => {
                   const item = modules.find((module) => module.id === id);
@@ -385,13 +410,13 @@ export function CommandCenter() {
 
             <section className="panel quick-card">
               <h2><AudioLines size={17} /> Quick Commands</h2>
-              <div className="quick-list">{quickCommands.map(({ label, command, icon: Icon }) => <button key={label} disabled={busy} onClick={() => send(command)}><Icon size={15} /><span>{label}</span><ArrowDownRight size={14} /></button>)}</div>
+              <div className="quick-list">{access.live ? <button onClick={access.demo}>Switch to demo for quick commands</button> : quickCommands.map(({ label, command, icon: Icon }) => <button key={label} disabled={busy} onClick={() => send(command)}><Icon size={15} /><span>{label}</span><ArrowDownRight size={14} /></button>)}</div>
             </section>
           </div>
         </div>
 
         <section className="modules-section">
-          <div className="section-heading"><h2>Dashboard Modules</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
+          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Sample data</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
           <div className="module-grid">
             {data.settings.modules.map((id) => {
               const item = modules.find((entry) => entry.id === id);
@@ -409,35 +434,37 @@ export function CommandCenter() {
       </div>}
 
       {page !== "dashboard" && <div className="workspace interior">
-        <section className="welcome-row"><div><h1>{pageTitle}<span>.</span></h1><p>{page === "conversation" ? "Talk with JARVIS and revisit your local chat history." : page === "tasks" ? "Manage the tasks you’ve saved on this device." : page === "memory" ? "Review and manage the details you’ve chosen to save on this device." : "Make JARVIS yours."}</p></div></section>
+        <section className="welcome-row"><div><h1>{pageTitle}<span>.</span></h1><p>{page === "conversation" ? access.live ? "Search and revisit your synchronized conversations." : "Talk with JARVIS and revisit your local chat history." : page === "tasks" ? "Manage the tasks you’ve saved on this device." : page === "memory" ? access.live ? "Manage the details JARVIS can remember across your devices." : "Review and manage the details you’ve chosen to save on this device." : "Make JARVIS yours."}</p></div></section>
         <section className="panel interior-panel">
-          {page === "conversation" && <div className="panel-body conversation-body">
+          {page === "conversation" && (access.live ? <LiveWorkspace view="conversation" {...liveProps} /> : <div className="panel-body conversation-body">
             <div className="transcript" ref={transcript} role="log" aria-label="Conversation history">
               {data.messages.map((message) => <article key={message.id} className={`message ${message.role}`}><span>{message.role === "assistant" ? "JARVIS · DEMO" : "ZAKK"}</span><p>{message.text}</p></article>)}
               {busy && lastMessage.role === "user" && <p className="empty">JARVIS is thinking…</p>}
             </div>
             <p className="conversation-note">This local demo uses scripted replies. File selection previews the file name.</p>
             {commandForm}
-          </div>}
+          </div>)}
           {page === "tasks" && <TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} />}
-          {page === "memory" && <MemoryPanel memories={data.memories} onChange={(memories) => setData((current) => ({ ...current, memories }))} />}
-          {page === "settings" && <SettingsPanel settings={data.settings} onChange={(settings) => setData((current) => ({ ...current, settings }))} voices={voices} onExport={() => downloadJson("jarvis-local-data.json", data)} onReset={resetData} />}
+          {page === "memory" && (access.live ? <LiveWorkspace view="memory" {...liveProps} /> : <MemoryPanel memories={data.memories} onChange={(memories) => setData((current) => ({ ...current, memories }))} />)}
+          {page === "settings" && <><section className="panel-body connection-settings"><h3>Connection status</h3><LiveAccessPanel access={access} /></section>
+          {access.live && <><LiveWorkspace view="settings" {...liveProps} /><h3 className="panel-body local-settings-heading">Local demo and dashboard settings</h3></>}
+          <SettingsPanel settings={data.settings} onChange={(settings) => setData((current) => ({ ...current, settings }))} voices={voices} onExport={() => downloadJson("jarvis-local-data.json", data)} onReset={resetData} /></>}
         </section>
       </div>}
     </main>
 
     <dialog ref={dialog} className="detail-dialog" aria-labelledby="detail-title" onClose={() => setPanel(null)} onClick={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
       {panel && <div className="dialog-inner">
-        <div className="dialog-top"><span className="gold-icon">{panel === "about" ? <Shield size={19} /> : <Sparkles size={19} />}</span><button className="icon-button" onClick={() => setPanel(null)} aria-label="Close dialog"><X size={20} /></button></div>
-        <h2 id="detail-title">{panel === "about" ? "Demo mode" : panel === "briefing" ? "Daily Briefing" : currentModule?.title}</h2>
-        {panel === "about" ? <>
+        <div className="dialog-top"><span className="gold-icon">{(panel === "about" || panel === "live") ? <Shield size={19} /> : <Sparkles size={19} />}</span><button className="icon-button" onClick={() => setPanel(null)} aria-label="Close dialog"><X size={20} /></button></div>
+        <h2 id="detail-title">{panel === "about" ? "Demo mode" : panel === "live" ? "Live connection" : panel === "briefing" ? "Daily Briefing" : currentModule?.title}</h2>
+        {panel === "live" ? <LiveAccessPanel access={access} signinComplete={() => setPanel(null)} /> : panel === "about" ? <>
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
           <p>{panel === "briefing" ? "Demo briefing based on your selected sections." : "Sample data · no provider connected"}</p>
           <ul className="detail-list">{(panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
           {panel === "briefing" && !brief.length && <p>Choose briefing sections in Settings.</p>}
-          {panel === "briefing" && <button className="secondary-button" onClick={() => { setPanel(null); send("Give me a briefing"); }}><Check size={15} /> Send to conversation</button>}
+          {panel === "briefing" && !access.live && <button className="secondary-button" onClick={() => { setPanel(null); send("Give me a briefing"); }}><Check size={15} /> Send to conversation</button>}
         </>}
       </div>}
     </dialog>
