@@ -18,9 +18,16 @@
 - Added synchronized saved memories, conversation search and whole-conversation deletion. The live views refresh on focus and poll while visible. Text and voice use recent saved memory and conversation context.
 - Added live connection and personality settings, a UTC usage ledger, and server-enforced limits on requests, credential issuance and estimated spending.
 
+## Work Mode
+
+- Added an immediate dashboard switch between Personal and Work, a reduced-motion workspace, and privacy indicators.
+- Added an on-device work assistant with professional templates, calculator, and access to the browser-local personal task list.
+- Work conversation history is stored separately on each device. The microphone starts off and optional dictation requires browser-provided on-device recognition.
+- Mode synchronization uses the authenticated preference endpoint and requires the [Work Mode migration](docs/WORK_MODE.md#synchronize-the-mode-selection). Work inputs and history remain local.
+
 ## Verification
 
-The production build, TypeScript check, seven unit and database tests, and nine Chromium browser tests passed. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
+The Work Mode production build, TypeScript check, ten unit and database tests, and fourteen Chromium browser tests passed. The browser checks covered layout, local history isolation, mode-only synchronization, and explicit on-device dictation. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
 
 ## Current limits
 

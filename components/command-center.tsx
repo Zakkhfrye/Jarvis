@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, Bell, CalendarDays, Check, ChevronDown,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
   CircleHelp, ClipboardList, CloudSun, Database, FolderKanban, House, Keyboard, LayoutDashboard, Mail, Maximize,
   MessageSquare, Mic, MicOff, Minimize, Newspaper, Paperclip, Send, Settings2, Shield, Sparkles,
   Square, Wallet, X,
@@ -11,6 +11,8 @@ import { briefing, defaults, demoAnswer, initialTasks, modules, parseCommand, st
 import { Orb } from "./orb";
 import { LiveAccessPanel, useLiveAccess } from "./live-access";
 import { LiveWorkspace } from "./live-workspace";
+import { useWorkspaceMode } from "./use-workspace-mode";
+import { WorkMode } from "./work-mode";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -77,6 +79,7 @@ function deviceGreeting() {
 
 export function CommandCenter() {
   const access = useLiveAccess();
+  const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
   const [liveThread, setLiveThread] = useState<string | null>(null);
   const [data, setData] = useState<Saved>(fresh);
   const [ready, setReady] = useState(false);
@@ -141,7 +144,7 @@ export function CommandCenter() {
   }, [data, ready]);
 
   useEffect(() => {
-    if (!access.live) return;
+    if (!access.live && workspaceMode.mode !== "work") return;
     const recognition = microphone.current;
     microphone.current = null;
     recognition?.abort();
@@ -153,7 +156,14 @@ export function CommandCenter() {
     setInput("");
     setFile("");
     setNotice("");
-  }, [access.live]);
+  }, [access.live, workspaceMode.mode]);
+
+  useEffect(() => {
+    if (workspaceMode.mode !== "work") return;
+    setPanel(null);
+    setFocus(false);
+    setPage("dashboard");
+  }, [workspaceMode.mode]);
 
   useEffect(() => {
     if (panel && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -308,6 +318,11 @@ export function CommandCenter() {
     setData(fresh());
   }
 
+  if (workspaceMode.mode === "work") {
+    return <WorkMode toPersonal={() => workspaceMode.choose("personal")} syncStatus={workspaceMode.status}
+      tasks={data.tasks} onTasks={(tasks) => setData((current) => ({ ...current, tasks }))} />;
+  }
+
   const lastMessage = data.messages.at(-1) ?? welcome;
   const latestAssistant = [...data.messages].reverse().find((message) => message.role === "assistant") ?? welcome;
   const currentModule = modules.find((module) => module.id === panel);
@@ -352,6 +367,10 @@ export function CommandCenter() {
       <header className="topbar">
         <div className="breadcrumb"><span className="mobile-mark"><Mark size={23} /></span><span className="workspace-crumb">Workspace</span><span className="slash">/</span><strong>{pageTitle}</strong></div>
         <div className="top-actions">
+          <button className="secondary-button open-work" aria-label="Switch to Work Mode" onClick={() => {
+            stopAudio();
+            workspaceMode.choose("work");
+          }}><BriefcaseBusiness size={16} /><span>Work Mode</span></button>
           <button className={`demo-badge ${access.live ? "live-badge" : ""}`} onClick={() => setPanel(access.configured ? "live" : "about")}><span /> {access.live ? "LIVE MODE" : "DEMO MODE"}</button>
           <button className="icon-button notifications" onClick={() => setPanel("notifications")} aria-label="Notifications"><Bell size={17} /></button>
           <span className="top-divider" />

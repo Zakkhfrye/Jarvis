@@ -52,3 +52,34 @@ test("database migration restricts access, cascades deletes and reserves usage",
     await db.close();
   }
 });
+
+test("the mode migration stores only a valid account preference and preserves other settings", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create role anon;
+      create role authenticated;
+      create role service_role bypassrls;
+      create schema auth;
+      create table auth.users (id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as
+        $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      grant usage on schema auth to authenticated;
+      insert into auth.users values ('${owner}'), ('${unauthorized}');
+    `);
+    for (const name of ["202612080001_jarvis_live.sql", "202612080002_workspace_mode.sql"]) {
+      await db.exec(await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), "utf8"));
+    }
+    await db.query("insert into public.jarvis_owner(user_id) values ($1)", [owner]);
+    await db.exec("set role authenticated");
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [owner]);
+    await db.exec("insert into public.jarvis_settings(daily_text) values (25)");
+    await db.exec("insert into public.jarvis_settings(workspace_mode) values ('work') on conflict(user_id) do update set workspace_mode = excluded.workspace_mode");
+    const value = await db.query("select workspace_mode, daily_text from public.jarvis_settings");
+    assert.deepEqual(value.rows, [{ workspace_mode: "work", daily_text: 25 }]);
+    await assert.rejects(db.exec("update public.jarvis_settings set workspace_mode = 'invalid'"), /check constraint/);
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [unauthorized]);
+    assert.equal((await db.query("select workspace_mode from public.jarvis_settings")).rows.length, 0);
+    await assert.rejects(db.exec("insert into public.jarvis_settings(workspace_mode) values ('personal')"), /row-level security/);
+  } finally { await db.close(); }
+});

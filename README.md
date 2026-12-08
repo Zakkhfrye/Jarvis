@@ -1,6 +1,6 @@
 # JARVIS
 
-JARVIS is Zakk’s personal AI command center, built as a Next.js Progressive Web App for iPhone and iPad. The offline demo runs without credentials. Follow the [mobile Phase 2 setup](docs/PHASE_2_SETUP.md) for live AI and synchronized history. Open the dashboard, use Quick Commands or the keyboard, add tasks, save memories, and customize the daily briefing from Settings.
+JARVIS is Zakk’s personal AI command center, built as a Next.js Progressive Web App for iPhone and iPad. The offline demo runs without credentials. Follow the [mobile Phase 2 setup](docs/PHASE_2_SETUP.md) for live AI and synchronized history. Open the dashboard, use Quick Commands or the keyboard, add tasks, save memories, and customize the daily briefing from Settings. The [Work Mode guide](docs/WORK_MODE.md) covers on-device work tools and optional mode synchronization.
 
 ## Use on iPhone or iPad
 

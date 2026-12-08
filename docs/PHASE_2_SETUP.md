@@ -53,3 +53,7 @@ Text requests use GPT-5 mini with an optional Responses web search tool. Voice u
 The Settings estimate uses GPT-5 mini token rates and tool calls, plus a fixed $0.05 reserve per Realtime credential. The server atomically limits daily requests, estimated spend and the rate at which new credentials can be issued. The normal browser voice session closes after 90 seconds or when it goes into the background. A direct OpenAI connection already established with a client credential is metered by OpenAI, and JARVIS’s estimate is not a provider billing cap. Consult [OpenAI billing and usage](https://platform.openai.com/usage) for charges. Supabase Free and Vercel Hobby have provider limits.
 
 References: [OpenAI Responses web search](https://developers.openai.com/api/docs/guides/tools-web-search), [file inputs](https://developers.openai.com/api/docs/guides/pdf-files), [Realtime WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc/), [GPT-5 mini](https://developers.openai.com/api/docs/models/gpt-5-mini), [GPT Realtime 2.1](https://developers.openai.com/api/docs/models/gpt-realtime-2.1), [Supabase password sign-in](https://supabase.com/docs/reference/javascript/auth-signinwithpassword), [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+## Optional Work Mode synchronization
+
+To synchronize the active workspace across signed-in devices, apply the [Work Mode migration](WORK_MODE.md#synchronize-the-mode-selection) after the Phase 2 migration.
