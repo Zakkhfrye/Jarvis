@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
   CircleHelp, ClipboardList, CloudSun, Database, FolderKanban, House, Keyboard, LayoutDashboard, Mail, Maximize,
@@ -81,13 +81,17 @@ function deviceGreeting() {
 
 export function CommandCenter() {
   const access = useLiveAccess();
-  const { value: appearance, setConnected } = useAppearance();
+  const { value: appearance, setConnected, setWorkspace } = useAppearance();
   const appearanceOnline = access.authenticated && access.online;
   useEffect(() => {
     setConnected(appearanceOnline);
     return () => setConnected(false);
   }, [appearanceOnline, setConnected]);
   const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
+  useLayoutEffect(() => {
+    setWorkspace(workspaceMode.mode);
+    return () => setWorkspace("personal");
+  }, [workspaceMode.mode, setWorkspace]);
   const [liveThread, setLiveThread] = useState<string | null>(null);
   const [data, setData] = useState<Saved>(fresh);
   const [ready, setReady] = useState(false);
@@ -328,7 +332,7 @@ export function CommandCenter() {
 
   if (workspaceMode.mode === "work") {
     return <WorkMode toPersonal={() => workspaceMode.choose("personal")} syncStatus={workspaceMode.status}
-      tasks={data.tasks} onTasks={(tasks) => setData((current) => ({ ...current, tasks }))} />;
+      reduced={data.settings.performance} />;
   }
 
   const lastMessage = data.messages.at(-1) ?? welcome;

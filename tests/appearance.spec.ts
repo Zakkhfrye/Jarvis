@@ -133,6 +133,8 @@ test("interface sounds are opt-in and Work Mode stays silent", async ({ page }) 
   await page.getByRole("button", { name: "Command Center", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-sound-count", "2");
   await page.getByRole("button", { name: "Switch to Work Mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-workspace-theme", "work");
+  await page.getByRole("button", { name: "Local tools", exact: true }).click();
   await page.getByRole("button", { name: /Meeting agenda/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-sound-count", "3");
 });
@@ -141,4 +143,32 @@ test("appearance stays local when cloud services are unconfigured", async ({ req
   const response = await request.post("/api/live/appearance", { data: { appearance: defaultAppearance } });
   expect(response.status()).toBe(503);
   expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
+test("each workspace restores its own preset and custom color after switching and reloading", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Emerald Green", exact: true }).click();
+  await page.getByLabel("Orb color", { exact: true }).fill("#17bb82");
+  await page.getByRole("button", { name: "Switch to Work Mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-workspace-theme", "work");
+  await expect.poll(() => color(page, "--primary")).toBe("#68caff");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Crimson Red", exact: true }).click();
+  await page.getByLabel("Orb color", { exact: true }).fill("#dc2244");
+  await page.getByRole("button", { name: "Switch to Personal Mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-workspace-theme", "personal");
+  await expect.poll(() => color(page, "--primary")).toBe("#6cdda9");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.getByLabel("Orb color", { exact: true })).toHaveValue("#17bb82");
+  await page.getByRole("button", { name: "Switch to Work Mode" }).click();
+  await expect.poll(() => color(page, "--primary")).toBe("#ff7c88");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-workspace-theme", "work");
+  await expect.poll(() => color(page, "--primary")).toBe("#ff7c88");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.getByLabel("Orb color", { exact: true })).toHaveValue("#dc2244");
+  await page.getByRole("button", { name: "Reset appearance" }).click();
+  await page.getByRole("button", { name: "Switch to Personal Mode" }).click();
+  await expect.poll(() => color(page, "--primary")).toBe("#6cdda9");
 });

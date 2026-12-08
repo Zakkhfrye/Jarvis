@@ -1,22 +1,37 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { appearanceTokens, defaultAppearance, parseAppearance } from "../lib/appearance";
+import { appearanceTokens, defaultAppearance, parseAppearance, themes } from "../lib/appearance";
 import { useSyncedPreference } from "./use-synced-preference";
 
 const appearancePreference = {
   key: "jarvis.appearance.v1", field: "appearance", initial: defaultAppearance, parse: parseAppearance, debounce: 350,
 };
 
+// Preserve the existing personal preference and give Work its own local record.
+const workTheme = themes[1];
+const workAppearancePreference = {
+  key: "jarvis.work-appearance.v1", field: "appearance",
+  initial: { ...defaultAppearance, primary: workTheme.primary, secondary: workTheme.secondary,
+    background: workTheme.background, orb: workTheme.orb },
+  parse: parseAppearance,
+};
+type Workspace = "personal" | "work";
+
 type Context = ReturnType<typeof useSyncedPreference<typeof defaultAppearance>> & {
   setConnected: (connected: boolean) => void;
+  workspace: Workspace;
+  setWorkspace: (workspace: Workspace) => void;
   playSound: () => void;
 };
 const AppearanceContext = createContext<Context | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false);
-  const preference = useSyncedPreference(appearancePreference, connected);
+  const [workspace, setWorkspace] = useState<Workspace>("personal");
+  const personalPreference = useSyncedPreference(appearancePreference, connected);
+  const workPreference = useSyncedPreference(workAppearancePreference, false);
+  const preference = workspace === "work" ? workPreference : personalPreference;
   const { value } = preference;
   const audio = useRef<AudioContext | null>(null);
 
@@ -24,8 +39,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     for (const [name, token] of Object.entries(appearanceTokens(value))) root.style.setProperty(name, token);
     root.dataset.motionPaused = String(value.speed === 0);
+    root.dataset.workspaceTheme = workspace;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value.background);
-  }, [value]);
+  }, [value, workspace]);
 
   const playSound = useCallback(() => {
     const browser = window as Window & { webkitAudioContext?: typeof AudioContext };
@@ -63,7 +79,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("click", click, true);
   }, [playSound, value.sound]);
 
-  return <AppearanceContext.Provider value={{ ...preference, setConnected, playSound }}>{children}</AppearanceContext.Provider>;
+  return <AppearanceContext.Provider value={{ ...preference, workspace, setWorkspace, setConnected, playSound }}>{children}</AppearanceContext.Provider>;
 }
 
 export function useAppearance() {

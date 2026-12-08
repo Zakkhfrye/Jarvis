@@ -18,7 +18,10 @@ test("Work Mode isolates local history, keeps the microphone off, and offers use
   await expect(page.getByRole("heading", { name: "Work Mode" })).toBeVisible();
   await expect(page.getByText("Microphone off")).toBeVisible();
   await expect(page.getByText("Corporate systems disconnected")).toBeVisible();
-  await expect(page.locator(".orb-canvas")).toHaveCount(0);
+  await expect(page.locator(".orb-canvas")).toHaveCount(1);
+  await expect(page.getByRole("textbox", { name: "Message work JARVIS" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send work message" })).toBeDisabled();
+  await page.getByRole("button", { name: "Local tools", exact: true }).click();
   await expect(page.getByRole("button", { name: /Finances|Memory/ })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Expression" }).fill("(12 + 5) × 2");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
@@ -40,12 +43,8 @@ test("Work Mode isolates local history, keeps the microphone off, and offers use
   await page.getByRole("button", { name: "Clear work history", exact: true }).click();
   await page.getByRole("button", { name: "Confirm clear work history" }).click();
   await expect(page.getByText("Work-only test prompt", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Personal tasks" }).click();
-  await page.getByRole("textbox", { name: "New task" }).fill("Collect parcel");
-  await page.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByRole("button", { name: "Personal tasks" })).toHaveCount(0);
   await page.getByRole("button", { name: "Switch to Personal Mode" }).click();
-  await page.getByRole("button", { name: "Tasks", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Collect parcel" })).toBeVisible();
   await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await expect(page.getByRole("log")).toContainText("Personal history sample");
   await expect(page.getByRole("log")).not.toContainText("Work-only test prompt");
@@ -78,6 +77,7 @@ test("signed-in devices exchange only the active mode and keep Work inputs local
     await first.goto("/");
     await first.getByRole("button", { name: "Switch to Work Mode" }).click();
     await expect(first.getByText("Mode preference synced")).toBeVisible();
+    await first.getByRole("button", { name: "Local tools", exact: true }).click();
     await first.getByRole("textbox", { name: "Work command" }).fill("Private planning text");
     await first.getByRole("button", { name: "Run", exact: true }).click();
     await second.goto("/");
@@ -129,6 +129,7 @@ test("Work requests microphone access only after starting confirmed on-device di
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Switch to Work Mode" }).click();
+  await page.getByRole("button", { name: "Local tools", exact: true }).click();
   const start = page.getByRole("button", { name: "Start on-device dictation" });
   await expect(start).toBeVisible();
   await expect(page.getByText("Microphone off")).toBeVisible();

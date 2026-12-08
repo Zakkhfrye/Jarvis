@@ -1,10 +1,23 @@
 # Work Mode
 
-On the JARVIS dashboard, tap **Work Mode** or the briefcase icon. Tap **Switch to Personal Mode** to return. Switching takes effect immediately on the current device.
+Work Mode uses the same visual system as Personal Mode, including the animated orb, dashboard layout, navigation, full-screen command center, and independent appearance preferences. The Work dashboard is distinct from Personal Mode: it does not mount the personal live AI workspace, expose personal memory, or send work messages to OpenAI.
 
-Work Mode uses a quieter interface without the animated orb. The work assistant runs local commands and provides professional templates for priorities, agendas and email drafts. The calculator supports basic arithmetic and parentheses. **Personal tasks** opens the same browser-local task list as Personal Mode.
+## Choose a color theme for each mode
 
-Work conversations stay in a separate history in the current browser. Use **Work history** to search or clear it. Work commands are not sent to OpenAI or Supabase, and Work Mode has no corporate connections or file uploads. Personal dashboard modules and family memories are available through Personal Mode. The microphone starts off. The dictation control appears only when the browser reports that on-device English speech recognition is installed, and it never falls back to an online speech service.
+Personal Mode keeps its existing appearance settings, including any existing cloud synchronization. Work Mode starts with Arc Reactor Blue and stores its own appearance locally on each device. Open Settings → Appearance and Theme in the active mode, select a preset or customize the colors and orb, and switch modes to restore the other workspace's appearance immediately. Reloading or closing the app preserves each selection on that browser. Reset appearance resets the active workspace only. Work appearance does not currently synchronize across devices.
+
+## Microsoft Copilot connection (not connected)
+
+The connection screen currently opens the official Microsoft 365 Copilot site in a separate tab. This is a shortcut, not an embedded chat, OAuth connection, or working API integration. The Work AI composer and AI voice controls are disabled until an approved corporate integration is implemented.
+
+Before any integration is activated:
+
+1. Obtain written company authorization to connect this external application and process company information, including approval of the hosting environment. If required, deploy a company-managed version.
+2. Confirm whether the intended provider is Microsoft 365 Copilot or a custom Copilot Studio agent. For Microsoft 365 Copilot, evaluate the [Copilot APIs overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/copilot-apis-overview). For a custom agent, evaluate the [Microsoft 365 Agents SDK](https://learn.microsoft.com/en-us/microsoft-365/agents-sdk/).
+3. Have the organization's administrator approve the Entra application registration, delegated permissions, redirect URIs, consent, conditional access, and applicable licensing. Do not place Microsoft credentials or tokens into personal databases or GitHub.
+4. Implement and verify a dedicated corporate-only provider, tenant and user validation, secure session handling, and company-approved retention. Never fall back to Personal Mode or OpenAI for work prompts. Do not add corporate data to personal history, memories, or dashboards.
+
+The local calculator and generic templates remain available separately. Do not enter confidential corporate information into this personal deployment. Local tool history stays on this device; personal tasks are not shown in the work dashboard. On-device dictation is only offered for the local tools when supported.
 
 ## Synchronize the mode selection
 
