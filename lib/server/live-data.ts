@@ -34,16 +34,41 @@ export async function usageToday(owner: Owner): Promise<Usage> {
   return totals;
 }
 
-export async function context(owner: Owner, threadId: string) {
+type MemoryNote = {title:string;category:string;detail:string};
+const commonTerms = new Set(["about","what","when","where","which","would","could","should","have","with","from","your","this","that","there","tell","know","please","jarvis","zakk","does","been","some","want","need","make","help","remember","information","details","personal","current"]);
+function keywords(input:string) {
+  return new Set((input.toLowerCase().match(/[a-z0-9]+/g)??[]).filter(t=>t.length>=3&&!commonTerms.has(t)).map(t=>t.length>4?t.replace(/s$/,""):t));
+}
+function selectMemoryContext(notes:MemoryNote[],query:string) {
+  const terms=keywords(query);
+  const core=new Set(["Imported · Personal identity","Imported · Brittany and children","Imported · Communication and decision preferences","Imported · Information boundaries and update rules"]);
+  const ranked=notes.map((note,index)=>{
+    const titles=keywords(note.title+" "+note.category), details=keywords(note.detail);
+    let score=0;
+    for(const term of terms){if(titles.has(term))score+=4;if(details.has(term))score+=1;}
+    return {note,index,score,core:core.has(note.title)};
+  }).sort((a,b)=>Number(b.core)-Number(a.core)||b.score-a.score||a.index-b.index);
+  const selected:MemoryNote[]=[];
+  for(const item of ranked){
+    if(!item.core&&selected.length>=5&&item.score===0)continue;
+    const next=[...selected,item.note];
+    if(JSON.stringify(next).length<=8000)selected.push(item.note);
+    if(selected.length>=16)break;
+  }
+  return JSON.stringify(selected);
+}
+
+export async function context(owner: Owner, threadId: string, prompt = "") {
   const [messages, memories, settings] = await Promise.all([
     owner.db.from("jarvis_messages").select("role,text").eq("thread_id", threadId).order("created_at", { ascending: false }).limit(16),
-    owner.db.from("jarvis_memories").select("title,category,detail").order("updated_at", { ascending: false }).limit(8),
+    owner.db.from("jarvis_memories").select("title,category,detail").eq("user_id", owner.userId).order("updated_at", { ascending: false }).limit(250),
     getSettings(owner),
   ]);
   dbCheck(messages.error ?? memories.error);
+  const query = prompt + " " + (messages.data ?? []).filter(item=>item.role==="user").slice(0,3).map(item=>String(item.text).slice(0,800)).join(" ");
   return {
     recent: (messages.data ?? []).reverse().map((item) => ({ role: item.role as "user" | "assistant", content: String(item.text).slice(0, 1400) })),
-    memoryContext: JSON.stringify(memories.data ?? []).slice(0, 5000),
+    memoryContext: selectMemoryContext(memories.data ?? [],query),
     settings,
   };
 }
