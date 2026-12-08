@@ -15,6 +15,7 @@ import { LiveAccessPanel, useLiveAccess } from "./live-access";
 import { LiveWorkspace } from "./live-workspace";
 import { useWorkspaceMode } from "./use-workspace-mode";
 import { WorkMode } from "./work-mode";
+import { useWeather } from "./use-weather";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -88,6 +89,7 @@ export function CommandCenter() {
     return () => setConnected(false);
   }, [appearanceOnline, setConnected]);
   const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
+  const weather = useWeather(workspaceMode.mode === "personal");
   useLayoutEffect(() => {
     setWorkspace(workspaceMode.mode);
     return () => setWorkspace("personal");
@@ -243,7 +245,7 @@ export function CommandCenter() {
     setData((current) => ({ ...current, messages: [...current.messages, message] }));
     commandTimer.current = setTimeout(() => {
       commandTimer.current = undefined;
-      const response = demoAnswer(prompt, data.settings, data.tasks, attachment);
+      const response = demoAnswer(prompt, data.settings, data.tasks, attachment, weather.lines);
       const reply: Message = { id: crypto.randomUUID(), role: "assistant", text: response.trim() };
       const task = command.type === "task" && command.title ? { id: crypto.randomUUID(), title: command.title, done: false } : null;
       setData((current) => ({
@@ -340,7 +342,7 @@ export function CommandCenter() {
   const currentModule = modules.find((module) => module.id === panel);
   const openTasks = data.tasks.filter((task) => !task.done).length;
   const pageTitle = pages.find((item) => item.id === page)?.label ?? "Command Center";
-  const brief = briefing(data.settings.briefing, data.tasks);
+  const brief = briefing(data.settings.briefing, data.tasks, weather.lines);
   const firstResponse = latestAssistant.id === welcome.id;
 
   const commandForm = <form className="command-form" onSubmit={(event) => { event.preventDefault(); send(input, false, file); }}>
@@ -425,13 +427,13 @@ export function CommandCenter() {
           <div className="right-rail">
             <section className="panel briefing-card">
               <div className="rail-header"><span className="gold-icon"><Sparkles size={19} /></span><button className="icon-button rail-arrow" onClick={() => setPanel("briefing")} aria-label="Open daily briefing"><ArrowUpRight size={19} /></button></div>
-              <h2>Daily Briefing</h2><p>{access.live ? "Sample dashboard data" : "Your day at a glance."}</p>
+              <h2>Daily Briefing</h2><p>{"Live weather · other unconnected sections are samples"}</p>
               <div className="briefing-list">
                 {data.settings.briefing.slice(0, 3).map((id) => {
                   const item = modules.find((module) => module.id === id);
                   if (!item) return null;
                   const Icon = moduleIcons[id];
-                  const summary = id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary;
+                  const summary = id === "weather" ? weather.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary;
                   return <button key={id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}><span className="brief-icon"><Icon size={16} /></span><span>{item.title}</span><strong>{summary}</strong></button>;
                 })}
                 {!brief.length && <p className="empty">Choose briefing sections in Settings.</p>}
@@ -447,7 +449,7 @@ export function CommandCenter() {
         </div>
 
         <section className="modules-section">
-          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Sample data</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
+          <div className="section-heading"><h2>Dashboard Modules{access.live && <small className="sample-label">Weather live · other unconnected data sample</small>}</h2><button className="customize" onClick={() => navigate("settings")}><Settings2 size={15} /> Customize</button></div>
           <div className="module-grid">
             {data.settings.modules.map((id) => {
               const item = modules.find((entry) => entry.id === id);
@@ -455,7 +457,7 @@ export function CommandCenter() {
               const Icon = moduleIcons[id];
               return <button className="panel module-card" key={item.id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}>
                 <span className="module-top"><span className="gold-icon"><Icon size={18} /></span><ArrowUpRight size={16} /></span>
-                <span className="module-title">{item.title}</span><strong>{id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary}</strong><small>{item.detail}</small>
+                <span className="module-title">{item.title}</span><strong>{id === "weather" ? weather.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary}</strong><small>{id === "weather" ? weather.detail : item.detail}</small>
               </button>;
             })}
           </div>
@@ -493,8 +495,9 @@ export function CommandCenter() {
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
-          <p>{panel === "briefing" ? "Demo briefing based on your selected sections." : "Sample data · no provider connected"}</p>
-          <ul className="detail-list">{(panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+          <p>{panel === "weather" ? "Live forecast · Open-Meteo · Kent, WA" : panel === "briefing" ? "Live weather and sample data for unconnected sections." : "Sample data · no provider connected"}</p>
+          <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
+          {panel === "weather" && <button className="secondary-button" onClick={weather.retry}>Refresh weather</button>}
           {panel === "briefing" && !brief.length && <p>Choose briefing sections in Settings.</p>}
           {panel === "briefing" && !access.live && <button className="secondary-button" onClick={() => { setPanel(null); send("Give me a briefing"); }}><Check size={15} /> Send to conversation</button>}
         </>}
