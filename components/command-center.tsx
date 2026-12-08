@@ -17,7 +17,7 @@ import { useWorkspaceMode } from "./use-workspace-mode";
 import { WorkMode } from "./work-mode";
 import { useWeather } from "./use-weather";
 import { useCalendar } from "./use-calendar";
-import { useNews } from "./use-news";
+import { newsCategories, useNews } from "./use-news";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -347,6 +347,7 @@ export function CommandCenter() {
   const openTasks = data.tasks.filter((task) => !task.done).length;
   const pageTitle = pages.find((item) => item.id === page)?.label ?? "Command Center";
   const brief = briefing(data.settings.briefing, data.tasks, weather.lines, calendar.lines, news.lines);
+  const newsCategoryControls = <div className="field-row" role="group" aria-label="News categories" style={{flexWrap:"wrap"}}>{newsCategories.map(category=><button key={category} type="button" className={news.categories.includes(category)?"primary-button":"secondary-button"} aria-pressed={news.categories.includes(category)} onClick={()=>news.toggleCategory(category)}>{category}</button>)}</div>;
   const weatherLocationControls = <div className="field-row" role="group" aria-label="Weather location">
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "home"} onClick={() => weather.chooseLocation("home")}>Kent, WA</button>
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "gps"} onClick={() => weather.chooseLocation("gps")}>Use my location</button>
@@ -516,9 +517,10 @@ export function CommandCenter() {
         </> : <>
           {panel === "news" ? <>
             <div className="calendar-day-heading"><div><p>Latest published headlines</p><strong>{news.summary}</strong></div><button className="secondary-button" onClick={news.retry}>Refresh news</button></div>
+            <p>Choose your topics</p>{newsCategoryControls}
             {news.status === "unavailable" && <p role="status">Refresh failed. Any visible headlines are from the last successful check.</p>}
-            {news.articles.length ? <ul className="calendar-day-list" aria-label="Recent news headlines">{news.articles.map(article=><li key={article.url} className="calendar-event"><span className="calendar-event-time">{new Date(article.publishedAt).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span><div className="calendar-event-body"><a href={article.url} target="_blank" rel="noopener noreferrer"><strong>{article.title}</strong></a><small>{article.source} · {article.category}</small></div></li>)}</ul> : <p role="status">{news.summary}</p>}
-            <details className="calendar-source-details"><summary>{news.partial ? "Some feeds unavailable" : "Publisher feeds and refresh status"}</summary>{news.sources.map(source=><p key={source.source+source.category}>{source.source} · {source.category} · {source.status}</p>)}{news.checkedAt && <p>Last checked · {new Date(news.checkedAt).toLocaleString()}</p>}<p><a href="https://www.bbc.com/news" target="_blank" rel="noopener noreferrer">BBC News</a> · <a href="https://www.npr.org/" target="_blank" rel="noopener noreferrer">NPR</a></p><p>Headlines link to the original publishers. No AI-generated stories. Only articles published in the last 72 hours are shown.</p></details>
+            {news.articles.length ? <ul className="calendar-day-list" aria-label="Recent news headlines">{news.articles.map(article=><li key={article.category+article.url} className="calendar-event"><span className="calendar-event-time">{new Date(article.publishedAt).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span><div className="calendar-event-body"><a href={article.url} target="_blank" rel="noopener noreferrer"><strong>{article.title}</strong></a><small>{article.source} · {article.category}</small></div></li>)}</ul> : <p role="status">{news.summary}</p>}
+            <details className="calendar-source-details"><summary>{news.partial ? "Some feeds unavailable" : "Publisher feeds and refresh status"}</summary>{news.sources.map(source=><p key={source.source+source.category}>{source.source} · {source.category} · {source.status}</p>)}{news.checkedAt && <p>Last checked · {new Date(news.checkedAt).toLocaleString()}</p>}<p><a href="https://www.bbc.com/news" target="_blank" rel="noopener noreferrer">BBC News</a> · <a href="https://www.npr.org/" target="_blank" rel="noopener noreferrer">NPR</a> · <a href="https://www.railwayage.com/" target="_blank" rel="noopener noreferrer">Railway Age</a> · <a href="https://www.seattletimes.com/" target="_blank" rel="noopener noreferrer">Seattle Times</a> · <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a></p><p>Headlines link to the original publishers. No AI-generated stories. General headlines are limited to the last 72 hours; railroad trade news to the last 7 days.</p></details>
           </> : panel === "calendar" ? <>
             <div className="calendar-day-heading"><div><p>{calendar.dateLabel}</p><strong>{calendar.summary}</strong></div><button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button></div>
             {calendar.status === "ready" ? <>
