@@ -436,3 +436,20 @@ textarea { resize: vertical; }
 @media (max-width: 375px) {
   .theme-sliders { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Compact, day-only personal calendar. */
+.calendar-day-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:10px 0 16px; }
+.calendar-day-heading p { margin:0 0 4px; font-size:.85rem; }
+.calendar-day-heading strong { font-size:1rem; }
+.calendar-day-heading button { font-size:.75rem; }
+.calendar-day-list { padding:0; margin:0; list-style:none; }
+.calendar-event { display:grid; grid-template-columns:minmax(78px, 26%) minmax(0,1fr); gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+.calendar-event-time { color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums; line-height:1.45; }
+.calendar-event-body { padding-left:10px; border-left:2px solid var(--primary); overflow-wrap:anywhere; }
+.calendar-event-body strong { display:block; font-size:.94rem; font-weight:600; line-height:1.4; }
+.calendar-event-body small { display:block; color:var(--muted); font-size:.72rem; margin-top:3px; }
+.calendar-event.finished .calendar-event-body { border-left-color:var(--line); }
+.calendar-event.finished .calendar-event-body strong { color:var(--muted); }
+.calendar-source-details { border-top:1px solid var(--line); margin-top:12px; padding-top:10px; font-size:.78rem; color:var(--muted); }
+.calendar-source-details summary { cursor:pointer; }
