@@ -328,7 +328,7 @@ export function CommandCenter() {
 
   if (workspaceMode.mode === "work") {
     return <WorkMode toPersonal={() => workspaceMode.choose("personal")} syncStatus={workspaceMode.status}
-      tasks={data.tasks} onTasks={(tasks) => setData((current) => ({ ...current, tasks }))} />;
+      reduced={data.settings.performance} />;
   }
 
   const lastMessage = data.messages.at(-1) ?? welcome;
