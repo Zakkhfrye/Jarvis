@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { liveRequest } from "./live-client";
 
 type Event = { title: string; calendar: string; start: string; end: string; allDay: boolean };
-type Agenda = { connected: boolean; events: Event[]; updatedAt?: string };
+type Agenda = { connected: boolean; events: Event[]; updatedAt?: string; sources?: {label: string; status: "ready" | "unavailable" | "disconnected"}[] };
 type Status = "signed-out" | "loading" | "disconnected" | "ready" | "unavailable";
 
 function dayStart(now: Date) { return new Date(now.getFullYear(), now.getMonth(), now.getDate()); }
@@ -39,7 +39,7 @@ export function useCalendar(enabled: boolean) {
         if (typeof data.connected !== "boolean" || !Array.isArray(data.events)) throw new Error("Invalid calendar response");
         if (!controller.signal.aborted) {
           setAgenda(data);
-          setStatus(data.connected ? "ready" : "disconnected");
+          setStatus(data.connected ? data.sources?.length && !data.sources.some(s => s.status === "ready") ? "unavailable" : "ready" : "disconnected");
         }
       } catch {
         if (!controller.signal.aborted) { setAgenda(null); setStatus("unavailable"); }
@@ -61,12 +61,13 @@ export function useCalendar(enabled: boolean) {
     return start < tomorrow && (end > today || start >= today);
   });
   const next = events.find(e => !e.allDay && eventDate(e.start, false) >= now);
-  const summaries: Record<Exclude<Status, "ready">, string> = { "signed-out": "Sign in to sync", loading: "Loading calendar…", disconnected: "Connect Apple Calendar", unavailable: "Calendar unavailable" };
-  const summary = active === "ready" ? todayEvents.length + (todayEvents.length === 1 ? " event today" : " events today") : summaries[active];
-  const detail = active === "ready" ? next ? "Next · " + timeLabel(eventDate(next.start, false)) + " · " + next.title : "No upcoming timed events in next 7 days" : "Private iCloud calendar";
+  const summaries: Record<Exclude<Status, "ready">, string> = { "signed-out": "Sign in to sync", loading: "Loading calendar…", disconnected: "Connect calendars", unavailable: "Calendar unavailable" };
+  const incomplete = agenda?.sources?.some(s => s.status !== "ready") ?? false;
+  const summary = active === "ready" ? todayEvents.length + (todayEvents.length === 1 ? " event today" : " events today") + (incomplete ? " · partial" : "") : summaries[active];
+  const detail = active === "ready" ? next ? "Next · " + dayLabel(eventDate(next.start, false)) + " " + timeLabel(eventDate(next.start, false)) + " · " + next.title : "No upcoming timed events in connected calendars" : "Private calendar sources";
   const lines = active === "ready" ? [
-    summary, ...(events.length ? events.map(eventLine) : ["No events in the next 7 days."]),
+    summary, ...(incomplete ? ["Partial agenda: some calendar sources are disconnected or unavailable."] : []), ...(agenda?.sources?.map(s => s.label + " · " + s.status) ?? []), ...(events.length ? events.map(eventLine) : ["No events in connected calendars in the next 7 days."]),
     ...(agenda?.updatedAt ? ["Last synced · " + new Date(agenda.updatedAt).toLocaleString()] : []),
-  ] : [summary + ".", active === "disconnected" ? "Set up a private iCloud connection in Vercel before syncing." : active === "unavailable" ? "Check the iCloud connection and try refreshing." : "Calendar events are available only in your signed-in Personal Mode."];
+  ] : [summary + ".", active === "disconnected" ? "Connect your private iCloud or Google calendars before syncing." : active === "unavailable" ? "Check calendar connections and try refreshing." : "Calendar events are available only in your signed-in Personal Mode."];
   return { status: active, summary, detail, lines, retry };
 }
