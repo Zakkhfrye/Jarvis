@@ -3,13 +3,14 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 // City-center coordinates, not a device location or home address.
-const location = "Kent, WA";
-const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
-  latitude: "47.38", longitude: "-122.23", timezone: "America/Los_Angeles",
+function forecastUrl(latitude: number, longitude: number, gps: boolean) {
+  return "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
+  latitude: latitude.toFixed(2), longitude: longitude.toFixed(2), timezone: gps ? "auto" : "America/Los_Angeles",
   temperature_unit: "fahrenheit", wind_speed_unit: "mph", forecast_days: "5",
   current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
   daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-});
+  });
+}
 
 function numeric(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -31,9 +32,12 @@ function conditions(code: number | null): string {
   return "Conditions unavailable";
 }
 
-export async function GET() {
+async function forecast(latitude: number, longitude: number, gps: boolean) {
   try {
-    const response = await fetch(url, { next: { revalidate: 600 }, signal: AbortSignal.timeout(10000) });
+    const response = await fetch(forecastUrl(latitude, longitude, gps), {
+      ...(gps ? { cache: "no-store" as const } : { next: { revalidate: 600 } }),
+      signal: AbortSignal.timeout(10000),
+    });
     if (!response.ok) throw new Error("Weather provider unavailable");
     const data = await response.json();
     const current = data.current;
@@ -46,11 +50,35 @@ export async function GET() {
       rain: numeric(daily.precipitation_probability_max?.[i]), conditions: conditions(numeric(daily.weather_code?.[i])),
     })).filter((day: { date: string | null }) => day.date !== null);
     return NextResponse.json({
-      location, asOf: current.time, temperature: numeric(current.temperature_2m),
+      location: gps ? "Current location" : "Kent, WA",
+      timezone: typeof data.timezone === "string" ? data.timezone : gps ? "Local time" : "America/Los_Angeles",
+      asOf: current.time, temperature: numeric(current.temperature_2m),
       feelsLike: numeric(current.apparent_temperature), humidity: numeric(current.relative_humidity_2m),
       wind: numeric(current.wind_speed_10m), conditions: conditions(numeric(current.weather_code)), forecast,
-    }, { headers: { "Cache-Control": "public, s-maxage=300" } });
+    }, { headers: { "Cache-Control": gps ? "private, no-store" : "public, s-maxage=300" } });
   } catch {
     return NextResponse.json({ error: "Live weather is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+}
+
+export async function GET() {
+  return forecast(47.38, -122.23, false);
+}
+
+export async function POST(request: Request) {
+  // GPS uses a body, not a URL; do not persist or explicitly log device coordinates.
+  try {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: "Invalid origin." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+    const body = await request.text();
+    if (body.length > 256) throw new Error("Invalid coordinates");
+    const parsed = JSON.parse(body);
+    const latitude = numeric(parsed.latitude), longitude = numeric(parsed.longitude);
+    if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new Error("Invalid coordinates");
+    return forecast(latitude, longitude, true);
+  } catch {
+    return NextResponse.json({ error: "Valid coordinates required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 }
