@@ -364,7 +364,13 @@ export function CommandCenter() {
     </div>
   </form>;
 
-  const liveProps = { thread: liveThread, onThread: setLiveThread, onFailure: access.handleFailure };
+  const dashboardSnapshot = {
+    calendar: ["Device date: " + new Date().toLocaleDateString() + " · " + Intl.DateTimeFormat().resolvedOptions().timeZone, ...calendar.lines],
+    weather: weather.lines,
+    news: [news.summary, ...(news.checkedAt ? ["Last checked: " + news.checkedAt] : []), ...news.sources.map(source=>source.category+" · "+source.source+" · "+source.status), ...news.articles.slice(0,18).map(article=>article.source+" · "+article.publishedAt+" · "+article.title+" · "+article.url)],
+    tasks: ["Device-local JARVIS tasks only; excludes demo examples. No due dates or reminder delivery.", ...data.tasks.filter(task=>!task.id.startsWith("sample-")).slice(0,35).map(task=>(task.done?"Completed: ":"Open: ")+task.title)],
+  };
+  const liveProps = { thread: liveThread, onThread: setLiveThread, onFailure: access.handleFailure, dashboardSnapshot };
   const heroHeader = <div className="hero-header"><span><span className="hero-dot" /> JARVIS INTERFACE</span><button className="icon-button fullscreen" onClick={() => setFocus(!focus)} aria-label={focus ? "Exit command center mode" : "Enter full-screen command center mode"}>{focus ? <Minimize size={17} /> : <Maximize size={17} />}</button></div>;
   const orbStage = (orbState: OrbState) => <div className="orb-stage">
     <span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" />
