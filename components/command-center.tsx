@@ -17,6 +17,7 @@ import { useWorkspaceMode } from "./use-workspace-mode";
 import { WorkMode } from "./work-mode";
 import { useWeather } from "./use-weather";
 import { useCalendar } from "./use-calendar";
+import { useReminders } from "./use-reminders";
 import { downloadJson, MemoryPanel, SettingsPanel, TasksPanel } from "./panels";
 
 const storageKey = "jarvis.demo.v1";
@@ -92,6 +93,7 @@ export function CommandCenter() {
   const workspaceMode = useWorkspaceMode(access.authenticated, access.online);
   const weather = useWeather(workspaceMode.mode === "personal");
   const calendar = useCalendar(access.live && workspaceMode.mode === "personal");
+  const reminders = useReminders(access.live && workspaceMode.mode === "personal");
   useLayoutEffect(() => {
     setWorkspace(workspaceMode.mode);
     return () => setWorkspace("personal");
@@ -344,7 +346,7 @@ export function CommandCenter() {
   const currentModule = modules.find((module) => module.id === panel);
   const openTasks = data.tasks.filter((task) => !task.done).length;
   const pageTitle = pages.find((item) => item.id === page)?.label ?? "Command Center";
-  const brief = briefing(data.settings.briefing, data.tasks, weather.lines, calendar.lines);
+  const brief = briefing(data.settings.briefing, data.tasks, weather.lines, calendar.lines, access.live ? [reminders.summary, ...(reminders.status === "ready" ? reminders.tasks : []), ...(reminders.updatedAt ? ["Last synced: " + new Date(reminders.updatedAt).toLocaleString()] : [])] : undefined);
   const weatherLocationControls = <div className="field-row" role="group" aria-label="Weather location">
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "home"} onClick={() => weather.chooseLocation("home")}>Kent, WA</button>
     <button type="button" className="secondary-button" aria-pressed={weather.locationMode === "gps"} onClick={() => weather.chooseLocation("gps")}>Use my location</button>
@@ -439,8 +441,8 @@ export function CommandCenter() {
                   const item = modules.find((module) => module.id === id);
                   if (!item) return null;
                   const Icon = moduleIcons[id];
-                  const summary = id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary;
-                  return <button key={id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}><span className="brief-icon"><Icon size={16} /></span><span>{item.title}</span><strong>{summary}</strong></button>;
+                  const summary = id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" || id === "reminders" ? (access.live ? reminders.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : "Connect Apple Reminders") : item.summary;
+                  return <button key={id} onClick={() => id === "tasks" || id === "reminders" ? navigate("tasks") : setPanel(id)}><span className="brief-icon"><Icon size={16} /></span><span>{item.title}</span><strong>{summary}</strong></button>;
                 })}
                 {!brief.length && <p className="empty">Choose briefing sections in Settings.</p>}
               </div>
@@ -461,9 +463,9 @@ export function CommandCenter() {
               const item = modules.find((entry) => entry.id === id);
               if (!item) return null;
               const Icon = moduleIcons[id];
-              return <button className="panel module-card" key={item.id} onClick={() => id === "tasks" ? navigate("tasks") : setPanel(id)}>
+              return <button className="panel module-card" key={item.id} onClick={() => id === "tasks" || id === "reminders" ? navigate("tasks") : setPanel(id)}>
                 <span className="module-top"><span className="gold-icon"><Icon size={18} /></span><ArrowUpRight size={16} /></span>
-                <span className="module-title">{item.title}</span><strong>{id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : item.summary}</strong><small>{id === "weather" ? weather.detail : id === "calendar" ? calendar.detail : item.detail}</small>
+                <span className="module-title">{item.title}</span><strong>{id === "weather" ? weather.summary : id === "calendar" ? calendar.summary : id === "tasks" || id === "reminders" ? (access.live ? reminders.summary : id === "tasks" ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : "Connect Apple Reminders") : item.summary}</strong><small>{id === "weather" ? weather.detail : id === "calendar" ? calendar.detail : (id === "tasks" || id === "reminders") && access.live ? reminders.updatedAt ? "Synced " + new Date(reminders.updatedAt).toLocaleString() : "Apple Reminders" : item.detail}</small>
               </button>;
             })}
           </div>
@@ -473,7 +475,7 @@ export function CommandCenter() {
       </div>}
 
       {page !== "dashboard" && <div className="workspace interior">
-        <section className="welcome-row"><div><h1>{pageTitle}<span>.</span></h1><p>{page === "conversation" ? access.live ? "Search and revisit your synchronized conversations." : "Talk with JARVIS and revisit your local chat history." : page === "tasks" ? "Manage the tasks you’ve saved on this device." : page === "memory" ? access.live ? "Manage the details JARVIS can remember across your devices." : "Review and manage the details you’ve chosen to save on this device." : "Make JARVIS yours."}</p></div></section>
+        <section className="welcome-row"><div><h1>{pageTitle}<span>.</span></h1><p>{page === "conversation" ? access.live ? "Search and revisit your synchronized conversations." : "Talk with JARVIS and revisit your local chat history." : page === "tasks" ? access.live ? "Your Apple Reminders and separate local tasks." : "Manage the tasks you’ve saved on this device." : page === "memory" ? access.live ? "Manage the details JARVIS can remember across your devices." : "Review and manage the details you’ve chosen to save on this device." : "Make JARVIS yours."}</p></div></section>
         <section className="panel interior-panel">
           {page === "conversation" && (access.live ? <LiveWorkspace view="conversation" {...liveProps} /> : <div className="panel-body conversation-body">
             <div className="transcript" ref={transcript} role="log" aria-label="Conversation history">
@@ -483,7 +485,17 @@ export function CommandCenter() {
             <p className="conversation-note">This local demo uses scripted replies. File selection previews the file name.</p>
             {commandForm}
           </div>)}
-          {page === "tasks" && <TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} />}
+          {page === "tasks" && (access.live ? <>
+            <section className="panel-body">
+              <div className="field-row"><h3>{reminders.list || "Apple Reminders"}</h3><button className="secondary-button" onClick={reminders.refresh}>Refresh list</button></div>
+              <p role="status">{reminders.summary}</p>
+              {reminders.updatedAt && <p className="conversation-note">Last synced · {new Date(reminders.updatedAt).toLocaleString()}</p>}
+              {reminders.status === "ready" ? reminders.tasks.length ? <ul className="item-list">{reminders.tasks.map((title,index)=><li key={index}><span>{title}</span></li>)}</ul> : <p className="empty">No open reminders in the last synced list.</p> : <p className="conversation-note">Set up the Apple Shortcuts connection to import your selected list.</p>}
+              <p className="conversation-note">Read-only snapshot. Add or complete items in Apple Reminders, then run your sync shortcut.</p>
+              <a className="secondary-button" href="https://www.icloud.com/reminders/">Open Apple Reminders</a>
+            </section>
+            <details className="panel-body"><summary>Local JARVIS tasks (separate, not synced)</summary><TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} /></details>
+          </> : <TasksPanel tasks={data.tasks} onChange={(tasks) => setData((current) => ({ ...current, tasks }))} />)}
           {page === "memory" && (access.live ? <LiveWorkspace view="memory" {...liveProps} /> : <MemoryPanel memories={data.memories} onChange={(memories) => setData((current) => ({ ...current, memories }))} />)}
           {page === "settings" && <><section className="panel-body connection-settings"><h3>Connection status</h3><LiveAccessPanel access={access} /></section>
           <section className="panel-body connection-settings"><h3>Weather location</h3>
