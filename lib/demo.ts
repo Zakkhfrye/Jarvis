@@ -12,7 +12,7 @@ export const stateLabels: Record<OrbState, string> = {
 
 export const modules = [
   { id: "weather", title: "Weather", summary: "Live weather", detail: "Current conditions and forecast", lines: ["Open the weather dashboard for current conditions."] },
-  { id: "calendar", title: "Calendar", summary: "2 events today", detail: "Design review at 10:00 AM", lines: ["10:00 AM · Design review", "2:00 PM · Project planning"] },
+  { id: "calendar", title: "Calendar", summary: "Connect Apple Calendar", detail: "Private calendar integration", lines: ["Connect your private calendar to view your schedule."] },
   { id: "tasks", title: "Tasks", summary: "2 open tasks", detail: "View your priorities", lines: [] },
   { id: "news", title: "News", summary: "Morning headlines", detail: "Technology · World", lines: ["Technology · Battery makers explore new recycling methods", "World · Cities expand protected bike networks"] },
   { id: "email", title: "Email", summary: "2 priority emails", detail: "Personal inbox", lines: ["Alex · Updated agenda for the design review", "Sam · Availability for the weekend"] },
@@ -71,9 +71,10 @@ export function taskSummary(tasks: Task[]) {
   return open.length ? `Open tasks: ${open.map((task) => task.title).join("; ")}.` : "Your task list is clear.";
 }
 
-export function briefing(selected: ModuleId[], tasks: Task[], weatherLines?: string[]) {
+export function briefing(selected: ModuleId[], tasks: Task[], weatherLines?: string[], calendarLines?: string[]) {
   return selected.map((id) => {
     if (id === "tasks") return taskSummary(tasks);
+    if (id === "calendar" && calendarLines) return "Calendar: " + calendarLines.join("; ") + ".";
     if (id === "weather" && weatherLines) return "Weather: " + weatherLines.join("; ") + ".";
     const module = modules.find((item) => item.id === id);
     return module ? `${module.title}: ${module.lines.join("; ")}.` : "";
