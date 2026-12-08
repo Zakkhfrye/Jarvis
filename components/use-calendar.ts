@@ -33,7 +33,7 @@ export function useCalendar(enabled: boolean) {
       if (running || controller.signal.aborted || document.hidden) return;
       running = true;
       try {
-        const start = dayStart(new Date()), end = addDays(start, 7);
+        const start = dayStart(new Date()), end = addDays(start, 1);
         const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
         const data = await liveRequest<Agenda>("calendar?" + params, { signal: controller.signal });
         if (typeof data.connected !== "boolean" || !Array.isArray(data.events)) throw new Error("Invalid calendar response");
@@ -60,14 +60,19 @@ export function useCalendar(enabled: boolean) {
     const start = eventDate(e.start, e.allDay), end = eventDate(e.end, e.allDay);
     return start < tomorrow && (end > today || start >= today);
   });
-  const next = events.find(e => !e.allDay && eventDate(e.start, false) >= now);
+  const next = todayEvents.find(e => !e.allDay && eventDate(e.start, false) >= now);
   const summaries: Record<Exclude<Status, "ready">, string> = { "signed-out": "Sign in to sync", loading: "Loading calendar…", disconnected: "Connect calendars", unavailable: "Calendar unavailable" };
   const incomplete = agenda?.sources?.some(s => s.status !== "ready") ?? false;
   const summary = active === "ready" ? todayEvents.length + (todayEvents.length === 1 ? " event today" : " events today") + (incomplete ? " · partial" : "") : summaries[active];
-  const detail = active === "ready" ? next ? "Next · " + dayLabel(eventDate(next.start, false)) + " " + timeLabel(eventDate(next.start, false)) + " · " + next.title : "No upcoming timed events in connected calendars" : "Private calendar sources";
+  const detail = active === "ready" ? next ? "Next · " + dayLabel(eventDate(next.start, false)) + " " + timeLabel(eventDate(next.start, false)) + " · " + next.title : "No more upcoming timed events today" : "Private calendar sources";
   const lines = active === "ready" ? [
-    summary, ...(incomplete ? ["Partial agenda: some calendar sources are disconnected or unavailable."] : []), ...(agenda?.sources?.map(s => s.label + " · " + s.status) ?? []), ...(events.length ? events.map(eventLine) : ["No events in connected calendars in the next 7 days."]),
+    summary, ...(incomplete ? ["Partial agenda: some calendar sources are disconnected or unavailable."] : []), ...(agenda?.sources?.map(s => s.label + " · " + s.status) ?? []), ...(todayEvents.length ? todayEvents.map(eventLine) : ["No events today in connected calendars."]),
     ...(agenda?.updatedAt ? ["Last synced · " + new Date(agenda.updatedAt).toLocaleString()] : []),
   ] : [summary + ".", active === "disconnected" ? "Connect your private iCloud or Google calendars before syncing." : active === "unavailable" ? "Check calendar connections and try refreshing." : "Calendar events are available only in your signed-in Personal Mode."];
-  return { status: active, summary, detail, lines, retry };
+  const rows = todayEvents.map(event => {
+    const start = eventDate(event.start, event.allDay), end = eventDate(event.end, event.allDay);
+    const time = event.allDay ? "All day" : (start < today ? "Continued" : timeLabel(start)) + (end > start ? " – " + (end > tomorrow ? "Next day" : timeLabel(end)) : "");
+    return { ...event, time, finished: !event.allDay && end <= now };
+  });
+  return { status: active, summary, detail, lines, retry, rows, dateLabel: dayLabel(today), incomplete, sources: agenda?.sources ?? [], updatedAt: agenda?.updatedAt };
 }
