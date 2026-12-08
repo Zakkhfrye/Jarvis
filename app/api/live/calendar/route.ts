@@ -1,25 +1,33 @@
 import { requireOwner, json, route, ApiError } from "../../../../lib/server/live-auth";
 import { appleCalendarConfig, readAppleCalendar } from "../../../../lib/server/apple-calendar";
+import { googleCalendarConfig, readGoogleCalendar } from "../../../../lib/server/google-calendar";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
+type Event = { title: string; calendar: string; start: string; end: string; allDay: boolean };
+type Source = { label: string; status: "ready" | "unavailable" | "disconnected"; events: Event[] };
+
 export async function GET(request: Request) {
   return route(async () => {
     await requireOwner();
-    const config = appleCalendarConfig();
-    if (!config) return json({ connected: false, events: [] });
     const params = new URL(request.url).searchParams;
-    const start = new Date(params.get("start") ?? "");
-    const end = new Date(params.get("end") ?? "");
+    const start = new Date(params.get("start") ?? ""), end = new Date(params.get("end") ?? "");
     const range = end.getTime() - start.getTime();
-    if (!Number.isFinite(range) || range <= 0 || range > 8 * 86400000 || Math.abs(start.getTime() - Date.now()) > 2 * 86400000) {
-      throw new ApiError(400, "A valid seven-day agenda range is required.");
-    }
+    if (!Number.isFinite(range) || range <= 0 || range > 8 * 86400000 || Math.abs(start.getTime() - Date.now()) > 2 * 86400000) throw new ApiError(400, "A valid seven-day agenda range is required.");
+    const apple = appleCalendarConfig();
+    const pull = async (label: string, read: () => Promise<Event[]>): Promise<Source> => {
+      try { return {label,status:"ready",events:await read()}; }
+      catch { return {label,status:"unavailable",events:[]}; }
+    };
+    const disconnected = (label: string): Source => ({label,status:"disconnected",events:[]});
+    const jobs: Promise<Source>[] = [apple ? pull("iCloud", () => readAppleCalendar(apple,start,end)) : Promise.resolve(disconnected("iCloud"))];
     try {
-      const events = await readAppleCalendar(config, start, end);
-      return json({ connected: true, events, updatedAt: new Date().toISOString() });
-    } catch {
-      throw new ApiError(502, "iCloud Calendar could not be read. Check the selected calendars and private connection settings.");
-    }
+      const google = googleCalendarConfig();
+      if (google) for (const source of google.sources) jobs.push(pull(source.label, () => readGoogleCalendar(google,source,start,end)));
+      else jobs.push(Promise.resolve(disconnected("Google Calendar")));
+    } catch { jobs.push(Promise.resolve({label:"Google Calendar",status:"unavailable",events:[]})); }
+    const sources = await Promise.all(jobs);
+    const connected = sources.some(s => s.status !== "disconnected");
+    return json({connected,events:sources.flatMap(s => s.events),sources:sources.map(({label,status})=>({label,status})),updatedAt:new Date().toISOString()});
   });
 }
