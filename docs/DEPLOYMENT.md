@@ -6,12 +6,11 @@ Open the Codex HTTPS preview while signed in. It is tied to the running Cloud en
 
 ## Private source and Vercel deployment
 
-1. In Safari, open your existing private JARVIS repository and copy its URL from the address bar.
-2. In ChatGPT, open the [GitHub plugin](https://chatgpt.com/plugins), choose **Install** or **Connect**, and follow the GitHub authorization prompts. When GitHub asks which repositories Codex can access, choose **Only select repositories**, select JARVIS, and save. Return to this task with the repository URL. Codex can check the repository’s existing branches before pushing.
-3. In Safari, sign in to Vercel with GitHub. Choose **Add New → Project** and import **jarvis**. If it is missing, open the Vercel GitHub App configuration and grant it access to that repository.
-4. Leave the framework preset on **Next.js** and the root directory at the repository root. Use **Node.js 24.x** where Vercel offers a version selector. Use the defaults for install and build. Phase 1 has no environment variables.
-5. Deploy and open the resulting HTTPS URL in Safari. Check that the **DEMO MODE** badge is visible. Install using **Share → Add to Home Screen** on each device.
-6. To update, have Codex make and test a source change, then push to the connected repository. Open **Deployments** in the Vercel dashboard to check its build logs, open the deployment, or redeploy a previously successful revision.
+1. In Safari, sign in to [Vercel](https://vercel.com/new) with your GitHub account. Choose **Add New → Project** if you are on the dashboard.
+2. In **Import Git Repository**, select **Zakkhfrye/Jarvis**. If the repository is missing, use **Adjust GitHub App Permissions** (or **Install GitHub App**). In GitHub, choose **Only select repositories**, select **Jarvis**, and save. Return to Vercel and choose **Import**.
+3. Use the **Next.js** preset and the repository root. Set the production branch to **main** and use **Node.js 24.x** where the version selector is available. Leave install and build commands at the preset defaults. Phase 1 has no environment variables.
+4. Tap **Deploy**. Open the resulting HTTPS URL in Safari and confirm you see the **DEMO MODE** badge. On each device, use **Share → Add to Home Screen**. Enable **Open as Web App** if Safari offers it.
+5. Future pushes to **main** trigger a production deployment. Open **Deployments** in Vercel to check build logs, open the application, or redeploy a previous revision.
 
 A private GitHub repository controls source access. The production URL can be accessible to anyone unless deployment protection is configured. The Phase 1 demo has no accounts and browser-local data is scoped to that browser and origin.
 

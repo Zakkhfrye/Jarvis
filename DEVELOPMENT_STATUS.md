@@ -19,8 +19,8 @@ The production server is running on the managed Cloud environment’s HTTP previ
 - The app is in demo mode. Service data is sample data and responses are scripted. The waveform represents the assistant state. File selection shows the name of an attachment and leaves the file contents on the device.
 - Push-to-talk depends on browser speech recognition. The operating system’s recognition service can require connectivity. Local speech voice availability varies by device.
 - Local data belongs to the browser and origin. Authentication, account deletion, server-side enforcement, synchronized memory, live OpenAI, camera analysis, continuous conversation, foreground wake word, shortcuts, external providers, notifications and scheduled briefings are future phases.
-- The preview is owner-authenticated and temporary. The workspace has no authorized private GitHub repository or Vercel project. Deployment setup is documented and can be completed from Safari.
+- The preview is owner-authenticated and temporary. The private source repository is [Zakkhfrye/Jarvis](https://github.com/Zakkhfrye/Jarvis). The permanent Vercel deployment requires GitHub app authorization from Safari.
 
 ## Next task
 
-Publish the prepared Phase 1 commit after GitHub repository access is authorized and verified. Import the private repository into Vercel and verify the resulting HTTPS deployment. Then begin Phase 2 with Supabase sign-in, user-scoped storage and row-level security tests before adding paid AI endpoints.
+Import the private repository’s main branch into Vercel and verify the resulting HTTPS deployment. Then begin Phase 2 with Supabase sign-in, user-scoped storage and row-level security tests before adding paid AI endpoints.
