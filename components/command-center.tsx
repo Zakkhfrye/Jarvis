@@ -491,10 +491,10 @@ export function CommandCenter() {
             {weatherLocationControls}
             {weather.locationNotice && <p role="status">{weather.locationNotice}</p>}
           </section>
-          <section className="panel-body connection-settings"><h3>Apple Calendar</h3>
+          <section className="panel-body connection-settings"><h3>Calendar connections</h3>
             <p role="status">{calendar.summary}</p>
-            <p>Private, read-only iCloud synchronization. JARVIS never makes your calendars public or writes changes to Apple Calendar.</p>
-            <p>Configure selected personal calendars using the private connection guide. Never enter your Apple Account password in JARVIS.</p>
+            <p>Private, read-only iCloud and Google synchronization. JARVIS never makes your calendars public or writes changes to them.</p>
+            <p>Configure selected calendars using the private connection guide. Only authorize personal data you are permitted to use.</p>
             <button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button>
           </section>
           <AppearanceSettings reduced={data.settings.performance} />
@@ -512,7 +512,7 @@ export function CommandCenter() {
           <p>Explore sample dashboard data, scripted replies, and device speech where supported. Your conversations, tasks and saved memories stay in this browser.</p>
           <p>To install on iPhone or iPad, open the app in Safari and choose Share, then Add to Home Screen.</p>
         </> : <>
-          <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "calendar" ? "Private iCloud calendar · next seven days" : panel === "briefing" ? "Live weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
+          <p>{panel === "weather" ? "Live forecast · Open-Meteo · " + weather.location : panel === "calendar" ? "Private calendar agenda · next seven days" : panel === "briefing" ? "Live weather and connected calendar; remaining unconnected sections are samples." : "Sample data · no provider connected"}</p>
           <ul className="detail-list">{(panel === "weather" ? weather.lines : panel === "calendar" ? calendar.lines : panel === "briefing" ? brief : currentModule?.lines ?? []).map((line) => <li key={line}>{line}</li>)}</ul>
           {panel === "calendar" && <button className="secondary-button" onClick={calendar.retry}>Refresh calendar</button>}
           {panel === "weather" && <>{weatherLocationControls}<button className="secondary-button" onClick={weather.retry}>Refresh weather</button></>}
