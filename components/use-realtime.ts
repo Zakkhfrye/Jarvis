@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OrbState } from "../lib/demo";
+import { dashboardTopics, sanitizeDashboard, type DashboardSnapshot } from "../lib/dashboard-context";
 import { record } from "../lib/live";
 import { realtimeState, realtimeTranscript } from "../lib/realtime";
 import { LiveError, livePost } from "./live-client";
@@ -16,6 +17,8 @@ type Connection = {
   channel?: RTCDataChannel;
   timer?: ReturnType<typeof setTimeout>;
   disconnectTimer?: ReturnType<typeof setTimeout>;
+  completedCalls?: Set<string>;
+  toolRounds?: number;
 };
 
 function release(connection: Connection | null) {
@@ -30,10 +33,10 @@ function release(connection: Connection | null) {
   connection.audio.srcObject = null;
 }
 
-export function useRealtime(onTranscript: Transcript, onError: (error: unknown) => void) {
+export function useRealtime(onTranscript: Transcript, onError: (error: unknown) => void, dashboardSnapshot: DashboardSnapshot) {
   const current = useRef<Connection | null>(null);
-  const handlers = useRef({ onTranscript, onError });
-  useEffect(() => { handlers.current = { onTranscript, onError }; }, [onTranscript, onError]);
+  const handlers = useRef({ onTranscript, onError, dashboardSnapshot });
+  useEffect(() => { handlers.current = { onTranscript, onError, dashboardSnapshot }; }, [onTranscript, onError, dashboardSnapshot]);
   const [state, setState] = useState<OrbState>("standby");
   const [active, setActive] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -87,7 +90,7 @@ export function useRealtime(onTranscript: Transcript, onError: (error: unknown) 
     const audio = document.createElement("audio");
     audio.autoplay = true;
     audio.setAttribute("playsinline", "");
-    const connection: Connection = { abort: new AbortController(), audio };
+    const connection: Connection = { abort: new AbortController(), audio, completedCalls: new Set(), toolRounds: 0 };
     current.current = connection;
     setConnecting(true);
     setState("processing");
@@ -131,6 +134,29 @@ export function useRealtime(onTranscript: Transcript, onError: (error: unknown) 
           const code = record(event.error).code;
           if (code !== "response_cancel_not_active") fail(connection, new LiveError(502, "OpenAI returned a voice session error."));
           return;
+        }
+        if (event.type === "input_audio_buffer.speech_started") connection.toolRounds = 0;
+        const response = record(event.response);
+        if (event.type === "response.done" && response.status === "completed" && Array.isArray(response.output)) {
+          const calls = response.output.map(record).filter(item=>item.type==="function_call" && typeof item.call_id==="string" && !connection.completedCalls?.has(item.call_id));
+          if(calls.length && channel.readyState==="open") {
+            for(const call of calls){
+              const id=String(call.call_id);
+              connection.completedCalls?.add(id);
+              let result:unknown={error:"Unsupported dashboard request"};
+              if(call.name==="read_dashboard"){
+                try{
+                  const topic=record(JSON.parse(String(call.arguments))).topic;
+                  const snapshot=sanitizeDashboard(handlers.current.dashboardSnapshot);
+                  if(topic==="all")result=snapshot;
+                  else if(dashboardTopics.some(t=>t===topic))result={topic,lines:snapshot[topic as keyof DashboardSnapshot]??[]};
+                }catch{result={error:"Dashboard data unavailable"};}
+              }
+              channel.send(JSON.stringify({type:"conversation.item.create",item:{type:"function_call_output",call_id:id,output:JSON.stringify(result)}}));
+            }
+            connection.toolRounds=(connection.toolRounds??0)+1;
+            channel.send(JSON.stringify({type:"response.create",...(connection.toolRounds>=2?{response:{tool_choice:"none"}}:{})}));
+          }
         }
         const next = realtimeState(event);
         if (next) setState((previous) => previous === "listening" && event.type === "output_audio_buffer.cleared" ? previous : next);
