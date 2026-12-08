@@ -11,7 +11,7 @@ export const stateLabels: Record<OrbState, string> = {
 };
 
 export const modules = [
-  { id: "weather", title: "Weather", summary: "22° · Clear skies", detail: "Partly cloudy by evening", lines: ["Current conditions · 22°C, clear skies", "Today’s high · 24°C", "Tonight · 16°C, partly cloudy"] },
+  { id: "weather", title: "Weather", summary: "Live weather", detail: "Current conditions and forecast", lines: ["Open the weather dashboard for current conditions."] },
   { id: "calendar", title: "Calendar", summary: "2 events today", detail: "Design review at 10:00 AM", lines: ["10:00 AM · Design review", "2:00 PM · Project planning"] },
   { id: "tasks", title: "Tasks", summary: "2 open tasks", detail: "View your priorities", lines: [] },
   { id: "news", title: "News", summary: "Morning headlines", detail: "Technology · World", lines: ["Technology · Battery makers explore new recycling methods", "World · Cities expand protected bike networks"] },
@@ -71,20 +71,21 @@ export function taskSummary(tasks: Task[]) {
   return open.length ? `Open tasks: ${open.map((task) => task.title).join("; ")}.` : "Your task list is clear.";
 }
 
-export function briefing(selected: ModuleId[], tasks: Task[]) {
+export function briefing(selected: ModuleId[], tasks: Task[], weatherLines?: string[]) {
   return selected.map((id) => {
     if (id === "tasks") return taskSummary(tasks);
+    if (id === "weather" && weatherLines) return "Weather: " + weatherLines.join("; ") + ".";
     const module = modules.find((item) => item.id === id);
     return module ? `${module.title}: ${module.lines.join("; ")}.` : "";
   }).filter(Boolean);
 }
 
-export function demoAnswer(input: string, settings: Settings, tasks: Task[], attachment = "") {
+export function demoAnswer(input: string, settings: Settings, tasks: Task[], attachment = "", weatherLines?: string[]) {
   const command = parseCommand(input);
   const wrap = (answer: string) => attachment ? `I can show the attachment name “${attachment}” in this demo. File analysis needs a live connection. ${answer}` : answer;
   if (command.type === "task") return wrap(`I added “${command.title}” to your local task list.`);
   if (command.type === "briefing") {
-    const sections = briefing(settings.briefing, tasks);
+    const sections = briefing(settings.briefing, tasks, weatherLines);
     if (!sections.length) return wrap("Select the sections you’d like included in Settings.");
     return wrap(`Here’s your demo briefing, Zakk. ${(settings.length === "Concise" ? sections.slice(0, 2) : sections).join(" ")}`);
   }
