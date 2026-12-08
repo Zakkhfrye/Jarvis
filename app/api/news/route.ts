@@ -7,7 +7,8 @@ const feeds = [
   { source: "BBC News", category: "U.S. & Canada", url: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
   { source: "BBC News", category: "World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
   { source: "NPR", category: "Top stories", url: "https://feeds.npr.org/1001/rss.xml", hosts: ["npr.org"] },
-  { source: "BBC News", category: "Business & technology", url: "https://feeds.bbci.co.uk/news/business/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
+  { source: "BBC News", category: "Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
+  { source: "BBC News", category: "Technology", url: "https://feeds.bbci.co.uk/news/technology/rss.xml", hosts: ["bbc.com","bbc.co.uk"] },
 ] as const;
 type Article = { title: string; url: string; publishedAt: string; source: string; category: string };
 async function readFeed(feed: typeof feeds[number]): Promise<Article[]> {
