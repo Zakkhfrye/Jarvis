@@ -1,6 +1,6 @@
 import { liveTextModel, maximumAttachment } from "../../../../lib/live";
 import { parseResponse } from "../../../../lib/responses";
-import { ApiError, dbCheck, json, mutateFromApp, readBody, requireOwner, route, uuid } from "../../../../lib/server/live-auth";
+import { ApiError, json, mutateFromApp, readBody, requireOwner, route, uuid } from "../../../../lib/server/live-auth";
 import { context, ensureThread, instructions, messageFields, openaiPost, reserve, settleUsage } from "../../../../lib/server/live-data";
 
 export const maxDuration = 60;
@@ -72,10 +72,13 @@ export function POST(request: Request) {
     const title = prompt || "Analyze attachment";
     const attachmentLabel = file instanceof File ? `\nAttachment: ${file.name.slice(0, 140)}` : "";
     const { data, error } = await owner.db.from("jarvis_messages").insert([
-      { thread_id: threadId, role: "user", text: title + attachmentLabel, source: "text", created_at: created },
-      { thread_id: threadId, role: "assistant", text: answer, source: "text", citations: parsed.citations, created_at: new Date().toISOString() },
+      { user_id: owner.userId, thread_id: threadId, role: "user", text: title + attachmentLabel, source: "text", citations: [], created_at: created },
+      { user_id: owner.userId, thread_id: threadId, role: "assistant", text: answer, source: "text", citations: parsed.citations, created_at: new Date().toISOString() },
     ]).select(messageFields);
-    dbCheck(error);
+    if (error) {
+      console.error("JARVIS chat persistence failed", { code: error.code });
+      throw new ApiError(503, "The AI answered, but JARVIS could not save the conversation. Try again.");
+    }
     return json({ messages: data ?? [] });
   });
 }
