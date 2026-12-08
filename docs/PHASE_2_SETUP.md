@@ -57,3 +57,7 @@ References: [OpenAI Responses web search](https://developers.openai.com/api/docs
 ## Optional Work Mode synchronization
 
 To synchronize the active workspace across signed-in devices, apply the [Work Mode migration](WORK_MODE.md#synchronize-the-mode-selection) after the Phase 2 migration.
+
+## Enable password recovery
+
+Add the exact recovery callback to the Supabase redirect allowlist. See the [mobile password recovery guide](PASSWORD_RECOVERY.md) for the default email link and optional email code.

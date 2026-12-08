@@ -25,9 +25,15 @@
 - Work conversation history is stored separately on each device. The microphone starts off and optional dictation requires browser-provided on-device recognition.
 - Mode synchronization uses the authenticated preference endpoint and requires the [Work Mode migration](docs/WORK_MODE.md#synchronize-the-mode-selection). Work inputs and history remain local.
 
+## Password recovery
+
+- Added Forgot password to the existing sign-in form and a mobile Reset password page.
+- Recovery uses the existing Supabase Auth user, owner allowlist, and same-origin checks. The default email link requires the browser-bound verifier. The optional email code supports separate browsers.
+- The [mobile guide](docs/PASSWORD_RECOVERY.md) covers the Supabase redirect allowlist and optional email template. Production inbox delivery and the owner's password should be verified by the account owner.
+
 ## Verification
 
-The Work Mode production build, TypeScript check, ten unit and database tests, and fourteen Chromium browser tests passed. The browser checks covered layout, local history isolation, mode-only synchronization, and explicit on-device dictation. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
+The password recovery production build, TypeScript check, 12 unit and database tests, and 18 Playwright tests passed. Recovery coverage includes the real server handlers against a test Supabase Auth service, PKCE, one-time code expiry and reuse, wrong-owner rejection, and sign-in with the new password. The browser checks covered layout, local history isolation, mode-only synchronization, and explicit on-device dictation. A separately configured test server rejected unsigned requests, a foreign origin and an unauthorized email. npm audit reported zero known dependency vulnerabilities. Provider interactions and WebRTC events in browser tests use controlled fixtures. The PostgreSQL migration test runs against PGlite with test Auth roles. Real Supabase and OpenAI requests, microphone capture and Home Screen behavior on physical iPhone and iPad require the owner's configured accounts.
 
 ## Current limits
 

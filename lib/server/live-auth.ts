@@ -22,16 +22,24 @@ export function requireConfig() {
 }
 
 type Config = NonNullable<ReturnType<typeof config>>;
+const sessionCookie = "jarvis-live";
 
 export async function userClient(settings: Config) {
   const jar = await cookies();
   return createServerClient(settings.url, settings.publishable, {
-    cookieOptions: { name: "jarvis-live", httpOnly: true, sameSite: "lax", secure: new URL(settings.origin).protocol === "https:" },
+    cookieOptions: { name: sessionCookie, httpOnly: true, sameSite: "lax", secure: new URL(settings.origin).protocol === "https:" },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (values) => { for (const { name, value, options } of values) jar.set(name, value, options); },
     },
   });
+}
+
+export async function clearLiveSessionCookies() {
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) {
+    if (name === sessionCookie || name.startsWith(`${sessionCookie}.`)) jar.delete(name);
+  }
 }
 
 export async function requireOwner() {
