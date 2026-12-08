@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, BriefcaseBusiness, Calculator, CheckSquare, ClipboardList, CornerDownLeft, FileText, ListChecks, LockKeyhole, Mic, MicOff, ShieldCheck, Trash2 } from "lucide-react";
-import type { Task } from "../lib/demo";
+import { ArrowLeftRight, BriefcaseBusiness, Calculator, ClipboardList, CornerDownLeft, FileText, ListChecks, LockKeyhole, Mic, MicOff, ShieldCheck, Trash2 } from "lucide-react";
 import { calculate, workReply } from "../lib/work-mode";
-import { TasksPanel } from "./panels";
 import { Orb } from "./orb";
 import { useAppearance } from "./appearance-provider";
 import { AppearanceSettings } from "./appearance-settings";
@@ -12,7 +10,7 @@ import { Activity, ArrowUpRight, AudioLines, CalendarDays, Database, LayoutDashb
 import type { useWorkspaceMode } from "./use-workspace-mode";
 
 type WorkTurn = { id: string; prompt: string; reply: string };
-type WorkView = "dashboard" | "tools" | "history" | "tasks" | "settings";
+type WorkView = "dashboard" | "tools" | "history" | "settings";
 type LocalRecognition = {
   processLocally: boolean;
   lang: string;
@@ -105,11 +103,10 @@ function useLocalDictation(insert: (text: string) => void, enabled: boolean) {
   return { available: Boolean(recognition), listening, notice, start };
 }
 
-export function WorkMode({ toPersonal, syncStatus, tasks, onTasks }: {
+export function WorkMode({ toPersonal, syncStatus, reduced }: {
   toPersonal: () => void;
   syncStatus: ReturnType<typeof useWorkspaceMode>["status"];
-  tasks: Task[];
-  onTasks: (tasks: Task[]) => void;
+  reduced: boolean;
 }) {
   const [view, setView] = useState<WorkView>("dashboard");
   const { value: appearance } = useAppearance();
@@ -198,7 +195,7 @@ export function WorkMode({ toPersonal, syncStatus, tasks, onTasks }: {
         <div className="dashboard-layout">
           <section className="hero panel" data-state="standby" aria-label="JARVIS work interaction">
             <div className="hero-header"><span><span className="hero-dot" /> JARVIS WORK INTERFACE</span><button className="icon-button fullscreen" onClick={() => setFocus(!focus)} aria-label={focus ? "Exit command center mode" : "Enter full-screen command center mode"}>{focus ? <Minimize size={17} /> : <Maximize size={17} />}</button></div>
-            <div className="orb-stage"><span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" /><Orb state="standby" reduced={false} appearance={appearance} /></div>
+            <div className="orb-stage"><span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" /><Orb state="standby" reduced={reduced} appearance={appearance} /></div>
             <div className="hero-body"><div className="state-label" role="status"><span />Awaiting Copilot connection</div><p className="hero-message">Ready for work, Zakk. Connect an approved Copilot account to enable work AI.</p>
               <div className="hero-composer"><div className="composer"><input className="command-input" aria-label="Message work JARVIS" placeholder="Copilot connection required" disabled /><button className="send-button" aria-label="Send work message" disabled><CornerDownLeft size={16} /></button></div><button className="icon-button" disabled aria-label="Work voice unavailable"><Mic size={18} /></button></div>
               <button className="secondary-button" onClick={() => choose("settings")}>Copilot connection setup</button>
@@ -213,7 +210,7 @@ export function WorkMode({ toPersonal, syncStatus, tasks, onTasks }: {
           {[{title:"Outlook",icon:Mail},{title:"Calendar",icon:CalendarDays},{title:"Teams",icon:MessageSquare},{title:"SharePoint",icon:Database}].map(({title,icon:Icon}) => <button className="panel module-card" key={title} onClick={() => choose("settings")}><span className="module-top"><span className="gold-icon"><Icon size={18} /></span><ArrowUpRight size={16} /></span><span className="module-title">{title}</span><strong>Not connected</strong><small>Requires approved corporate access</small></button>)}
         </div></section>
       </>}
-      {view === "settings" && <section className="panel interior-panel">{connection}<AppearanceSettings reduced={false} /></section>}
+      {view === "settings" && <section className="panel interior-panel">{connection}<AppearanceSettings reduced={reduced} /></section>}
       {historyNotice && <p className="work-notice" role="status">{historyNotice}</p>}
 
       {view === "tools" && <div className="work-grid">
@@ -262,10 +259,6 @@ export function WorkMode({ toPersonal, syncStatus, tasks, onTasks }: {
         {!matches.length && <p className="empty">{query ? "No matching work commands." : "No work commands saved yet."}</p>}
       </section>}
 
-      {view === "tasks" && <section className="panel work-card" aria-labelledby="work-tasks">
-        <h2 id="work-tasks">Personal tasks</h2><p>This is the same local task list available in Personal Mode.</p>
-        <TasksPanel tasks={tasks} onChange={onTasks} />
-      </section>}
       </div>
     </main>
   </div>;
