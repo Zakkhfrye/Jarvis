@@ -48,7 +48,7 @@ export function POST(request: Request) {
     await ensureThread(owner, threadId);
     const content: Record<string, unknown>[] = [{ type: "input_text", text: prompt || "Describe this attachment and identify the most relevant details." }];
     if (file instanceof File) content.push(await attachmentContent(file));
-    const info = await context(owner, threadId);
+    const info = await context(owner, threadId, prompt);
     const usage = await reserve(owner, "text", liveTextModel, (file instanceof File ? 125_000 : 15_000) + (research ? 15_000 : 0));
     const created = new Date().toISOString();
     let raw;
