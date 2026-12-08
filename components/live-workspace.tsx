@@ -7,12 +7,14 @@ import { liveDefaults, liveTextModel, liveVoiceModel, liveVoices, maximumAttachm
 import { LiveError, livePost, liveRequest } from "./live-client";
 import { MemoryPanel } from "./panels";
 import { useRealtime } from "./use-realtime";
+import { dashboardSelection, type DashboardSnapshot } from "../lib/dashboard-context";
 
 type Props = {
   view: "dashboard" | "conversation" | "memory" | "settings";
   thread: string | null;
   onThread: (id: string | null) => void;
   onFailure: (error: unknown) => void;
+  dashboardSnapshot: DashboardSnapshot;
   renderStage?: (state: OrbState) => ReactNode;
   renderHeader?: ReactNode;
 };
@@ -67,7 +69,7 @@ function LiveSettingsForm({ workspace, onSave, pending }: {
   </form>;
 }
 
-export function LiveWorkspace({ view, thread, onThread, onFailure, renderStage, renderHeader }: Props) {
+export function LiveWorkspace({ view, thread, onThread, onFailure, renderStage, renderHeader, dashboardSnapshot }: Props) {
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
   const [messages, setMessages] = useState<LiveMessage[]>([]);
   const [input, setInput] = useState("");
@@ -119,7 +121,7 @@ export function LiveWorkspace({ view, thread, onThread, onFailure, renderStage, 
     }).catch(error);
   }
 
-  const voice = useRealtime(saveTranscript, error);
+  const voice = useRealtime(saveTranscript, error, dashboardSnapshot);
 
   useEffect(() => {
     alive.current = true;
@@ -232,6 +234,8 @@ export function LiveWorkspace({ view, thread, onThread, onFailure, renderStage, 
       const form = new FormData();
       form.set("thread", id); form.set("text", input.trim()); form.set("research", String(research));
       if (file) form.set("file", file);
+      const topics = dashboardSelection(input.trim());
+      if (topics.length) form.set("dashboard", JSON.stringify(Object.fromEntries(topics.map(topic=>[topic,dashboardSnapshot[topic]]))));
       const response = await liveRequest<{ messages: LiveMessage[] }>("chat", { method: "POST", body: form });
       if (!alive.current) return;
       if (selected.current === id) {

@@ -1,4 +1,5 @@
 import { liveTextModel, maximumAttachment } from "../../../../lib/live";
+import { dashboardGuidance, sanitizeDashboard } from "../../../../lib/dashboard-context";
 import { parseResponse } from "../../../../lib/responses";
 import { ApiError, json, mutateFromApp, readBody, requireOwner, route, uuid } from "../../../../lib/server/live-auth";
 import { context, ensureThread, instructions, messageFields, openaiPost, reserve, settleUsage } from "../../../../lib/server/live-data";
@@ -44,7 +45,14 @@ export function POST(request: Request) {
     const prompt = typeof input === "string" ? input.trim().slice(0, 4000) : "";
     const file = form.get("file");
     if (!prompt && !(file instanceof File)) throw new ApiError(400, "Enter a message or choose a file.");
-    const research = form.get("research") === "true";
+    const dashboardInput = form.get("dashboard");
+    let dashboard = {};
+    if (typeof dashboardInput === "string" && dashboardInput.length <= 24000) {
+      try { dashboard = sanitizeDashboard(JSON.parse(dashboardInput)); } catch { /* invalid data is ignored */ }
+    }
+    const dashboardContext = Object.keys(dashboard).length ? "\nRead-only dashboard snapshot for this question: " + JSON.stringify(dashboard) : "";
+    // Never combine private dashboard data with a web-search request.
+    const research = form.get("research") === "true" && !dashboardContext;
     await ensureThread(owner, threadId);
     const content: Record<string, unknown>[] = [{ type: "input_text", text: prompt || "Describe this attachment and identify the most relevant details." }];
     if (file instanceof File) content.push(await attachmentContent(file));
@@ -54,7 +62,7 @@ export function POST(request: Request) {
     let raw;
     try {
       raw = await openaiPost(owner, "/responses", {
-        model: liveTextModel, store: false, instructions: instructions(info),
+        model: liveTextModel, store: false, instructions: instructions(info) + "\n" + dashboardGuidance + dashboardContext,
         input: [...info.recent, { role: "user", content }],
         reasoning: { effort: "low" },
         max_output_tokens: 2000,
